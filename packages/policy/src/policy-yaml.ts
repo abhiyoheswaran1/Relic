@@ -53,7 +53,12 @@ export function applyPolicyYaml(
   try {
     raw = parse(yamlText);
   } catch (error) {
-    throw new RelicError('VALIDATION_FAILED', 'Policy YAML could not be parsed', {}, { cause: error });
+    throw new RelicError(
+      'VALIDATION_FAILED',
+      'Policy YAML could not be parsed',
+      {},
+      { cause: error },
+    );
   }
 
   const parsed = explorationPolicyDocumentSchema.safeParse(raw);

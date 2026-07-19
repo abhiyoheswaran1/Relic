@@ -46,13 +46,23 @@ describe('decide — budgets and rate limits', () => {
     expect(decide(policy, { type: 'navigate' }, { depth: 9 }).ruleId).toBe('limits.depth');
   });
   it('denies when the action budget is exhausted', () => {
-    expect(decide(policy, { type: 'navigate' }, { actionsSoFar: 500 }).ruleId).toBe('limits.actions');
+    expect(decide(policy, { type: 'navigate' }, { actionsSoFar: 500 }).ruleId).toBe(
+      'limits.actions',
+    );
   });
   it('denies when the rate limit is reached', () => {
-    expect(decide(policy, { type: 'navigate' }, { requestsInLastMinute: 30 }).ruleId).toBe('limits.rate');
+    expect(decide(policy, { type: 'navigate' }, { requestsInLastMinute: 30 }).ruleId).toBe(
+      'limits.rate',
+    );
   });
   it('allows just under the limits', () => {
-    expect(decide(policy, { type: 'navigate' }, { depth: 8, actionsSoFar: 499, requestsInLastMinute: 29 }).effect).toBe('allow');
+    expect(
+      decide(
+        policy,
+        { type: 'navigate' },
+        { depth: 8, actionsSoFar: 499, requestsInLastMinute: 29 },
+      ).effect,
+    ).toBe('allow');
   });
 });
 

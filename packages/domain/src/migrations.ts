@@ -12,12 +12,7 @@ import { EVIDENCE_SCHEMA_VERSION } from './evidence.js';
  * shape changes, adding a step here is all it takes.
  */
 export type DomainAggregate =
-  | 'project'
-  | 'target'
-  | 'fingerprint'
-  | 'session'
-  | 'observation'
-  | 'evidence';
+  'project' | 'target' | 'fingerprint' | 'session' | 'observation' | 'evidence';
 
 export const AGGREGATE_VERSIONS: Record<DomainAggregate, number> = {
   project: PROJECT_SCHEMA_VERSION,

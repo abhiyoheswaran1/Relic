@@ -40,35 +40,70 @@ describe('relic CLI — full journey', () => {
     relic([...p, 'init', '--name', 'Example CRM']);
 
     // Authorisation gate blocks target creation.
-    const blocked = relic([...p, 'target', 'add', '--name', 'CRM', '--kind', 'web-app', '--environment', 'staging'], {
-      expectFail: true,
-    });
+    const blocked = relic(
+      [...p, 'target', 'add', '--name', 'CRM', '--kind', 'web-app', '--environment', 'staging'],
+      {
+        expectFail: true,
+      },
+    );
     expect(blocked).toContain('AUTHORISATION_REQUIRED');
 
     relic([
-      ...p, 'auth', 'declare',
-      '--target-name', 'Example CRM',
-      '--owner', 'Acme AG',
-      '--authorised-by', 'alice',
-      '--environment', 'staging',
+      ...p,
+      'auth',
+      'declare',
+      '--target-name',
+      'Example CRM',
+      '--owner',
+      'Acme AG',
+      '--authorised-by',
+      'alice',
+      '--environment',
+      'staging',
       '--acknowledge',
     ]);
 
     const targetJson = JSON.parse(
-      relic([...p, '--json', 'target', 'add', '--name', 'CRM', '--kind', 'web-app', '--environment', 'staging']),
+      relic([
+        ...p,
+        '--json',
+        'target',
+        'add',
+        '--name',
+        'CRM',
+        '--kind',
+        'web-app',
+        '--environment',
+        'staging',
+      ]),
     );
     expect(targetJson.ok).toBe(true);
 
     const sessionJson = JSON.parse(
-      relic([...p, '--json', 'session', 'start', '--target', targetJson.target.id, '--actor', 'alice']),
+      relic([
+        ...p,
+        '--json',
+        'session',
+        'start',
+        '--target',
+        targetJson.target.id,
+        '--actor',
+        'alice',
+      ]),
     );
 
     relic([
-      ...p, 'evidence', 'record',
-      '--kind', 'http-exchange',
-      '--media-type', 'application/json',
-      '--session', sessionJson.session.id,
-      '--text', '{"password":"hunter2super"}',
+      ...p,
+      'evidence',
+      'record',
+      '--kind',
+      'http-exchange',
+      '--media-type',
+      'application/json',
+      '--session',
+      sessionJson.session.id,
+      '--text',
+      '{"password":"hunter2super"}',
     ]);
 
     // The secret must not appear in the export bundle.

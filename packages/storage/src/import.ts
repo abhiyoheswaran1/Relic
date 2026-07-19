@@ -21,7 +21,9 @@ export function importProject(
   const parsed = exportBundleSchema.safeParse(input);
   if (!parsed.success) {
     throw new RelicError('IMPORT_REJECTED', 'Export bundle is malformed', {
-      issues: parsed.error.issues.slice(0, 10).map((i) => ({ path: i.path.join('.'), message: i.message })),
+      issues: parsed.error.issues
+        .slice(0, 10)
+        .map((i) => ({ path: i.path.join('.'), message: i.message })),
     });
   }
   const bundle: ExportBundle = parsed.data;
@@ -61,7 +63,9 @@ export function importProject(
   }
 
   if (!options.force && existsSync(join(targetDir, 'project.db'))) {
-    throw new RelicError('ALREADY_EXISTS', 'A Relic project already exists at the target', { targetDir });
+    throw new RelicError('ALREADY_EXISTS', 'A Relic project already exists at the target', {
+      targetDir,
+    });
   }
   mkdirSync(targetDir, { recursive: true });
 
@@ -76,22 +80,15 @@ export function importProject(
   setMeta.run('project_id', bundle.project.id);
 
   const p = bundle.project;
-  db.prepare('INSERT INTO projects (id, schema_version, data, created_at, updated_at) VALUES (?, ?, ?, ?, ?)').run(
-    p.id,
-    p.schemaVersion,
-    canonicalJson(p),
-    p.createdAt,
-    p.updatedAt,
-  );
+  db.prepare(
+    'INSERT INTO projects (id, schema_version, data, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
+  ).run(p.id, p.schemaVersion, canonicalJson(p), p.createdAt, p.updatedAt);
 
   if (bundle.authorisation) {
     const a = bundle.authorisation;
-    db.prepare('INSERT INTO authorisations (id, project_id, schema_version, data) VALUES (?, ?, ?, ?)').run(
-      a.id,
-      a.projectId,
-      a.schemaVersion,
-      canonicalJson(a),
-    );
+    db.prepare(
+      'INSERT INTO authorisations (id, project_id, schema_version, data) VALUES (?, ?, ?, ?)',
+    ).run(a.id, a.projectId, a.schemaVersion, canonicalJson(a));
   }
 
   const pol = bundle.policy;
@@ -103,20 +100,14 @@ export function importProject(
   );
 
   for (const t of bundle.targets) {
-    db.prepare('INSERT INTO targets (id, project_id, schema_version, data) VALUES (?, ?, ?, ?)').run(
-      t.id,
-      t.projectId,
-      t.schemaVersion,
-      canonicalJson(t),
-    );
+    db.prepare(
+      'INSERT INTO targets (id, project_id, schema_version, data) VALUES (?, ?, ?, ?)',
+    ).run(t.id, t.projectId, t.schemaVersion, canonicalJson(t));
   }
   for (const s of bundle.sessions) {
-    db.prepare('INSERT INTO sessions (id, project_id, schema_version, data) VALUES (?, ?, ?, ?)').run(
-      s.id,
-      s.projectId,
-      s.schemaVersion,
-      canonicalJson(s),
-    );
+    db.prepare(
+      'INSERT INTO sessions (id, project_id, schema_version, data) VALUES (?, ?, ?, ?)',
+    ).run(s.id, s.projectId, s.schemaVersion, canonicalJson(s));
   }
   for (const o of bundle.observations) {
     db.prepare(
@@ -129,13 +120,9 @@ export function importProject(
     ).run(e.id, e.projectId, e.contentHash, e.schemaVersion, canonicalJson(e));
   }
   for (const ev of bundle.events) {
-    db.prepare('INSERT INTO events (id, project_id, schema_version, timestamp, data) VALUES (?, ?, ?, ?, ?)').run(
-      ev.id,
-      ev.projectId,
-      ev.schemaVersion,
-      ev.timestamp,
-      canonicalJson(ev),
-    );
+    db.prepare(
+      'INSERT INTO events (id, project_id, schema_version, timestamp, data) VALUES (?, ?, ?, ?, ?)',
+    ).run(ev.id, ev.projectId, ev.schemaVersion, ev.timestamp, canonicalJson(ev));
   }
   db.close();
 

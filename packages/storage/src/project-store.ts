@@ -141,11 +141,23 @@ export class ProjectStore {
       created_at: project.createdAt,
       updated_at: project.updatedAt,
     });
-    store.emit('project.created', { projectId: project.id, actor: 'system', payload: { name: project.name } });
+    store.emit('project.created', {
+      projectId: project.id,
+      actor: 'system',
+      payload: { name: project.name },
+    });
 
-    const policy = defaultExplorationPolicy({ id: createId('policy'), projectId: project.id, timestamp: now });
+    const policy = defaultExplorationPolicy({
+      id: createId('policy'),
+      projectId: project.id,
+      timestamp: now,
+    });
     store.insert('policies', policy.id, policy.schemaVersion, policy, { project_id: project.id });
-    store.emit('policy.configured', { projectId: project.id, actor: 'system', payload: { mode: policy.mode } });
+    store.emit('policy.configured', {
+      projectId: project.id,
+      actor: 'system',
+      payload: { mode: policy.mode },
+    });
 
     // Write the portable project descriptor.
     writeFileSync(
@@ -188,14 +200,15 @@ export class ProjectStore {
 
   private setMeta(key: string, value: string): void {
     this.db
-      .prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
+      .prepare(
+        'INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+      )
       .run(key, value);
   }
 
   private getMeta(key: string): string | undefined {
     const row = this.db.prepare('SELECT value FROM meta WHERE key = ?').get(key) as unknown as
-      | { value: string }
-      | undefined;
+      { value: string } | undefined;
     return row?.value;
   }
 
@@ -226,7 +239,13 @@ export class ProjectStore {
 
   private emit(
     type: EventType,
-    input: { projectId: string; actor: string; sessionId?: string; payload?: Record<string, unknown>; evidenceRefs?: string[] },
+    input: {
+      projectId: string;
+      actor: string;
+      sessionId?: string;
+      payload?: Record<string, unknown>;
+      evidenceRefs?: string[];
+    },
   ): RelicEvent {
     const event = createEvent(this.clock, { type, ...input });
     this.insert('events', event.id, event.schemaVersion, event, {
@@ -237,14 +256,18 @@ export class ProjectStore {
   }
 
   listEvents(): RelicEvent[] {
-    const rows = this.db.prepare('SELECT schema_version, data FROM events ORDER BY timestamp, id').all() as unknown as Row[];
+    const rows = this.db
+      .prepare('SELECT schema_version, data FROM events ORDER BY timestamp, id')
+      .all() as unknown as Row[];
     return rows.map((r) => eventSchema.parse(JSON.parse(r.data)));
   }
 
   // ---- project ----
 
   getProject(): ArchaeologyProject {
-    const row = this.db.prepare('SELECT schema_version, data FROM projects LIMIT 1').get() as unknown as Row | undefined;
+    const row = this.db
+      .prepare('SELECT schema_version, data FROM projects LIMIT 1')
+      .get() as unknown as Row | undefined;
     if (!row) throw new RelicError('NOT_FOUND', 'Project record missing', {});
     return archaeologyProjectSchema.parse(migrateRow('project', row));
   }
@@ -283,7 +306,9 @@ export class ProjectStore {
   }
 
   getAuthorisation(): AuthorisationDeclaration | undefined {
-    const row = this.db.prepare('SELECT schema_version, data FROM authorisations LIMIT 1').get() as unknown as Row | undefined;
+    const row = this.db
+      .prepare('SELECT schema_version, data FROM authorisations LIMIT 1')
+      .get() as unknown as Row | undefined;
     if (!row) return undefined;
     return authorisationDeclarationSchema.parse(JSON.parse(row.data));
   }
@@ -291,7 +316,9 @@ export class ProjectStore {
   // ---- policy ----
 
   getPolicy(): ExplorationPolicy {
-    const row = this.db.prepare('SELECT schema_version, data FROM policies LIMIT 1').get() as unknown as Row | undefined;
+    const row = this.db
+      .prepare('SELECT schema_version, data FROM policies LIMIT 1')
+      .get() as unknown as Row | undefined;
     if (!row) throw new RelicError('NOT_FOUND', 'Policy record missing', {});
     return explorationPolicySchema.parse(JSON.parse(row.data));
   }
@@ -342,12 +369,16 @@ export class ProjectStore {
   }
 
   listTargets(): Target[] {
-    const rows = this.db.prepare('SELECT schema_version, data FROM targets ORDER BY id').all() as unknown as Row[];
+    const rows = this.db
+      .prepare('SELECT schema_version, data FROM targets ORDER BY id')
+      .all() as unknown as Row[];
     return rows.map((r) => targetSchema.parse(migrateRow('target', r)));
   }
 
   getTarget(id: string): Target {
-    const row = this.db.prepare('SELECT schema_version, data FROM targets WHERE id = ?').get(id) as unknown as Row | undefined;
+    const row = this.db
+      .prepare('SELECT schema_version, data FROM targets WHERE id = ?')
+      .get(id) as unknown as Row | undefined;
     if (!row) throw new RelicError('NOT_FOUND', 'Target not found', { id });
     return targetSchema.parse(migrateRow('target', row));
   }
@@ -384,26 +415,42 @@ export class ProjectStore {
   closeSession(id: string): Session {
     const existing = this.getSession(id);
     const now = this.clock.now();
-    const closed: Session = sessionSchema.parse({ ...existing, status: 'closed', closedAt: now, updatedAt: now });
+    const closed: Session = sessionSchema.parse({
+      ...existing,
+      status: 'closed',
+      closedAt: now,
+      updatedAt: now,
+    });
     this.update('sessions', id, closed.schemaVersion, closed);
-    this.emit('session.closed', { projectId: closed.projectId, actor: closed.actor, sessionId: closed.id });
+    this.emit('session.closed', {
+      projectId: closed.projectId,
+      actor: closed.actor,
+      sessionId: closed.id,
+    });
     return closed;
   }
 
   getSession(id: string): Session {
-    const row = this.db.prepare('SELECT schema_version, data FROM sessions WHERE id = ?').get(id) as unknown as Row | undefined;
+    const row = this.db
+      .prepare('SELECT schema_version, data FROM sessions WHERE id = ?')
+      .get(id) as unknown as Row | undefined;
     if (!row) throw new RelicError('NOT_FOUND', 'Session not found', { id });
     return sessionSchema.parse(migrateRow('session', row));
   }
 
   listSessions(): Session[] {
-    const rows = this.db.prepare('SELECT schema_version, data FROM sessions ORDER BY id').all() as unknown as Row[];
+    const rows = this.db
+      .prepare('SELECT schema_version, data FROM sessions ORDER BY id')
+      .all() as unknown as Row[];
     return rows.map((r) => sessionSchema.parse(migrateRow('session', r)));
   }
 
   // ---- evidence ----
 
-  recordEvidence(input: RecordEvidenceInput): { evidence: EvidenceObject; alreadyExisted: boolean } {
+  recordEvidence(input: RecordEvidenceInput): {
+    evidence: EvidenceObject;
+    alreadyExisted: boolean;
+  } {
     const project = this.getProject();
     const policy = this.getPolicy();
     if (input.sessionId) this.getSession(input.sessionId); // ensure session exists
@@ -443,12 +490,16 @@ export class ProjectStore {
   }
 
   listEvidence(): EvidenceObject[] {
-    const rows = this.db.prepare('SELECT schema_version, data FROM evidence ORDER BY id').all() as unknown as Row[];
+    const rows = this.db
+      .prepare('SELECT schema_version, data FROM evidence ORDER BY id')
+      .all() as unknown as Row[];
     return rows.map((r) => evidenceObjectSchema.parse(migrateRow('evidence', r)));
   }
 
   getEvidence(id: string): EvidenceObject {
-    const row = this.db.prepare('SELECT schema_version, data FROM evidence WHERE id = ?').get(id) as unknown as Row | undefined;
+    const row = this.db
+      .prepare('SELECT schema_version, data FROM evidence WHERE id = ?')
+      .get(id) as unknown as Row | undefined;
     if (!row) throw new RelicError('NOT_FOUND', 'Evidence not found', { id });
     return evidenceObjectSchema.parse(migrateRow('evidence', row));
   }
@@ -496,7 +547,9 @@ export class ProjectStore {
   }
 
   listObservations(): Observation[] {
-    const rows = this.db.prepare('SELECT schema_version, data FROM observations ORDER BY id').all() as unknown as Row[];
+    const rows = this.db
+      .prepare('SELECT schema_version, data FROM observations ORDER BY id')
+      .all() as unknown as Row[];
     return rows.map((r) => observationSchema.parse(migrateRow('observation', r)));
   }
 
@@ -516,10 +569,7 @@ export class ProjectStore {
 }
 
 /** Run the domain migration plan for a row, then hand back the migrated record. */
-function migrateRow(
-  aggregate: keyof typeof DOMAIN_MIGRATIONS,
-  row: Row,
-): Record<string, unknown> {
+function migrateRow(aggregate: keyof typeof DOMAIN_MIGRATIONS, row: Row): Record<string, unknown> {
   const parsed = JSON.parse(row.data) as Record<string, unknown>;
   return migrate(DOMAIN_MIGRATIONS[aggregate], row.schema_version, parsed);
 }

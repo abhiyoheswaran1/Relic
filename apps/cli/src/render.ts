@@ -22,7 +22,11 @@ export function fail(options: OutputOptions, error: unknown): never {
   if (options.json) {
     const body = isRelicError(error)
       ? error.toJSON()
-      : { name: 'Error', code: 'UNKNOWN', message: error instanceof Error ? error.message : String(error) };
+      : {
+          name: 'Error',
+          code: 'UNKNOWN',
+          message: error instanceof Error ? error.message : String(error),
+        };
     process.stderr.write(`${JSON.stringify({ ok: false, error: body }, null, 2)}\n`);
   } else {
     const prefix = isRelicError(error) ? `error [${error.code}]` : 'error';
@@ -35,6 +39,11 @@ export function table(rows: string[][]): string {
   if (rows.length === 0) return '';
   const widths = rows[0]!.map((_, col) => Math.max(...rows.map((r) => (r[col] ?? '').length)));
   return rows
-    .map((r) => r.map((cell, col) => (cell ?? '').padEnd(widths[col]!)).join('  ').trimEnd())
+    .map((r) =>
+      r
+        .map((cell, col) => (cell ?? '').padEnd(widths[col]!))
+        .join('  ')
+        .trimEnd(),
+    )
     .join('\n');
 }

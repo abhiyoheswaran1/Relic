@@ -11,7 +11,9 @@ export function resolveProjectDir(option: string | undefined): string {
 /** Open the project at `dir`, or fail with a clear message. */
 export function openProject(dir: string): ProjectStore {
   if (!existsSync(resolve(dir, 'project.db'))) {
-    throw new RelicError('NOT_FOUND', `No Relic project at ${dir}. Run "relic init" first.`, { dir });
+    throw new RelicError('NOT_FOUND', `No Relic project at ${dir}. Run "relic init" first.`, {
+      dir,
+    });
   }
   return ProjectStore.open(dir);
 }

@@ -12,7 +12,11 @@ const plan: MigrationPlan<Doc> = {
   currentVersion: 3,
   steps: [
     { from: 1, description: 'double', migrate: (d) => ({ schemaVersion: 2, value: d.value * 2 }) },
-    { from: 2, description: 'increment', migrate: (d) => ({ schemaVersion: 3, value: d.value + 1 }) },
+    {
+      from: 2,
+      description: 'increment',
+      migrate: (d) => ({ schemaVersion: 3, value: d.value + 1 }),
+    },
   ],
 };
 
@@ -28,7 +32,10 @@ describe('migrate', () => {
   });
 
   it('starts partway through the chain', () => {
-    expect(migrate(plan, 2, { schemaVersion: 2, value: 10 })).toEqual({ schemaVersion: 3, value: 11 });
+    expect(migrate(plan, 2, { schemaVersion: 2, value: 10 })).toEqual({
+      schemaVersion: 3,
+      value: 11,
+    });
   });
 
   it('rejects a version newer than supported', () => {

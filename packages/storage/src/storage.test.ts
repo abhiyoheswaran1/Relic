@@ -50,7 +50,12 @@ describe('ProjectStore — authorisation gate', () => {
   it('allows a target once authorisation permits it', () => {
     const store = newStore();
     authorise(store);
-    const target = store.addTarget({ name: 'CRM', kind: 'web-app', environment: 'staging', baseUrl: 'https://crm.staging.example' });
+    const target = store.addTarget({
+      name: 'CRM',
+      kind: 'web-app',
+      environment: 'staging',
+      baseUrl: 'https://crm.staging.example',
+    });
     expect(target.kind).toBe('web-app');
     expect(store.listTargets()).toHaveLength(1);
     store.close();
@@ -62,7 +67,11 @@ describe('ProjectStore — evidence and redaction', () => {
     const store = newStore();
     authorise(store);
     const target = store.addTarget({ name: 'CRM', kind: 'web-app', environment: 'staging' });
-    const session = store.startSession({ targetId: target.id, kind: 'manual-demonstration', actor: 'alice' });
+    const session = store.startSession({
+      targetId: target.id,
+      kind: 'manual-demonstration',
+      actor: 'alice',
+    });
 
     const { evidence } = store.recordEvidence({
       kind: 'http-exchange',
@@ -85,8 +94,17 @@ describe('ProjectStore — evidence and redaction', () => {
     const store = newStore();
     authorise(store);
     const target = store.addTarget({ name: 'CRM', kind: 'web-app', environment: 'staging' });
-    const session = store.startSession({ targetId: target.id, kind: 'manual-demonstration', actor: 'alice' });
-    store.recordEvidence({ kind: 'note', mediaType: 'text/plain', sessionId: session.id, content: 'observed the checkout' });
+    const session = store.startSession({
+      targetId: target.id,
+      kind: 'manual-demonstration',
+      actor: 'alice',
+    });
+    store.recordEvidence({
+      kind: 'note',
+      mediaType: 'text/plain',
+      sessionId: session.id,
+      content: 'observed the checkout',
+    });
 
     const types = store.listEvents().map((e) => e.type);
     expect(types).toContain('project.created');
@@ -104,7 +122,11 @@ describe('ProjectStore — export/import round-trip', () => {
     const store = newStore('original');
     authorise(store);
     const target = store.addTarget({ name: 'CRM', kind: 'web-app', environment: 'staging' });
-    const session = store.startSession({ targetId: target.id, kind: 'manual-demonstration', actor: 'alice' });
+    const session = store.startSession({
+      targetId: target.id,
+      kind: 'manual-demonstration',
+      actor: 'alice',
+    });
     const { evidence } = store.recordEvidence({
       kind: 'dom-snapshot',
       mediaType: 'text/html',
@@ -138,7 +160,9 @@ describe('ProjectStore — export/import round-trip', () => {
     const store = buildPopulatedStore();
     const bundle = exportProject(store);
     store.close();
-    const blobText = bundle.blobs.map((b) => Buffer.from(b.base64, 'base64').toString('utf-8')).join('\n');
+    const blobText = bundle.blobs
+      .map((b) => Buffer.from(b.base64, 'base64').toString('utf-8'))
+      .join('\n');
     expect(blobText).not.toContain('alice@example.com');
     expect(blobText).toContain('@example.com'); // masked, domain retained
   });
@@ -173,7 +197,11 @@ describe('ProjectStore — policy', () => {
     expect(policy.mode).toBe('conservative');
     expect(policy.permissions.allowMutations).toBe(false);
 
-    const updated = store.updatePolicy({ ...policy, mode: 'standard', updatedAt: '2026-07-20T00:00:00.000Z' });
+    const updated = store.updatePolicy({
+      ...policy,
+      mode: 'standard',
+      updatedAt: '2026-07-20T00:00:00.000Z',
+    });
     expect(updated.mode).toBe('standard');
     expect(store.getPolicy().mode).toBe('standard');
     store.close();

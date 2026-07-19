@@ -50,7 +50,9 @@ describe('domain schemas', () => {
       redactionApplied: true,
       capturedAt: now,
     };
-    expect(evidenceObjectSchema.safeParse({ ...base, contentHash: 'a'.repeat(64) }).success).toBe(true);
+    expect(evidenceObjectSchema.safeParse({ ...base, contentHash: 'a'.repeat(64) }).success).toBe(
+      true,
+    );
     expect(evidenceObjectSchema.safeParse({ ...base, contentHash: 'xyz' }).success).toBe(false);
   });
 

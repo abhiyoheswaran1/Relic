@@ -32,8 +32,18 @@ export class RelicError extends Error {
     this.details = Object.freeze({ ...details });
   }
 
-  toJSON(): { name: string; code: RelicErrorCode; message: string; details: Record<string, unknown> } {
-    return { name: this.name, code: this.code, message: this.message, details: { ...this.details } };
+  toJSON(): {
+    name: string;
+    code: RelicErrorCode;
+    message: string;
+    details: Record<string, unknown>;
+  } {
+    return {
+      name: this.name,
+      code: this.code,
+      message: this.message,
+      details: { ...this.details },
+    };
   }
 }
 

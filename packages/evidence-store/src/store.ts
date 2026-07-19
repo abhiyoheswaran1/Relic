@@ -89,14 +89,25 @@ export class EvidenceStore {
         if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
           alreadyExisted = true;
         } else {
-          throw new RelicError('IO_FAILED', 'Failed to write evidence blob', { contentHash }, {
-            cause: error,
-          });
+          throw new RelicError(
+            'IO_FAILED',
+            'Failed to write evidence blob',
+            { contentHash },
+            {
+              cause: error,
+            },
+          );
         }
       }
     }
 
-    return { contentHash, byteLength: bytes.byteLength, redaction: findings, redactionApplied, alreadyExisted };
+    return {
+      contentHash,
+      byteLength: bytes.byteLength,
+      redaction: findings,
+      redactionApplied,
+      alreadyExisted,
+    };
   }
 
   /**
@@ -118,13 +129,24 @@ export class EvidenceStore {
         if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
           alreadyExisted = true;
         } else {
-          throw new RelicError('IO_FAILED', 'Failed to write evidence blob', { contentHash }, {
-            cause: error,
-          });
+          throw new RelicError(
+            'IO_FAILED',
+            'Failed to write evidence blob',
+            { contentHash },
+            {
+              cause: error,
+            },
+          );
         }
       }
     }
-    return { contentHash, byteLength: bytes.byteLength, redaction: [], redactionApplied: false, alreadyExisted };
+    return {
+      contentHash,
+      byteLength: bytes.byteLength,
+      redaction: [],
+      redactionApplied: false,
+      alreadyExisted,
+    };
   }
 
   has(contentHash: string): boolean {

@@ -84,7 +84,8 @@ const SECRET_RULES: RedactionRule[] = [
     id: 'private-key-block',
     category: 'secret',
     description: 'PEM private key block',
-    pattern: /-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----[\s\S]*?-----END (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----/g,
+    pattern:
+      /-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----[\s\S]*?-----END (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----/g,
     replace: () => marker('secret:private-key'),
   },
   {
@@ -141,7 +142,10 @@ const PERSONAL_DATA_RULES: RedactionRule[] = [
   },
 ];
 
-function applyRules(input: string, rules: RedactionRule[]): { text: string; findings: RedactionFinding[] } {
+function applyRules(
+  input: string,
+  rules: RedactionRule[],
+): { text: string; findings: RedactionFinding[] } {
   let text = input;
   const findings: RedactionFinding[] = [];
   for (const rule of rules) {
@@ -149,8 +153,7 @@ function applyRules(input: string, rules: RedactionRule[]): { text: string; find
     text = text.replace(rule.pattern, (match, ...rest) => {
       // `rest` ends with (offset, wholeString[, groups]); keep only capture groups.
       const groups = rest.slice(0, -2).filter((g) => typeof g === 'string' || g === undefined) as (
-        | string
-        | undefined
+        string | undefined
       )[];
       const replacement = rule.replace(match, groups);
       if (replacement !== match) count += 1;
@@ -186,7 +189,11 @@ export function redactText(
 }
 
 /** The rule identifiers Relic ships, for documentation and policy display. */
-export function redactionRuleCatalogue(): { id: string; category: RedactionCategory; description: string }[] {
+export function redactionRuleCatalogue(): {
+  id: string;
+  category: RedactionCategory;
+  description: string;
+}[] {
   return [...SECRET_RULES, ...PERSONAL_DATA_RULES].map((r) => ({
     id: r.id,
     category: r.category,

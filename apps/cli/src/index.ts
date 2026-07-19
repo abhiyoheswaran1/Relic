@@ -11,7 +11,9 @@ const program = new Command();
 
 program
   .name('relic')
-  .description('Relic reconstructs software from behaviour. Observe. Reconstruct. Preserve the evidence.')
+  .description(
+    'Relic reconstructs software from behaviour. Observe. Reconstruct. Preserve the evidence.',
+  )
   .version(RELIC_VERSION, '-V, --version')
   .option('-p, --project <dir>', 'project directory', '.')
   .option('--json', 'emit machine-readable JSON', false);
@@ -45,7 +47,11 @@ program
       });
       const project = store.getProject();
       store.close();
-      emit(out(), { ok: true, project }, (d) => `Created project ${d.project.name} (${d.project.id})\nDirectory: ${projectDir()}`);
+      emit(
+        out(),
+        { ok: true, project },
+        (d) => `Created project ${d.project.name} (${d.project.id})\nDirectory: ${projectDir()}`,
+      );
     } catch (error) {
       fail(out(), error);
     }
@@ -66,26 +72,40 @@ program
     'affirm that you own or are authorised to analyse this system (required)',
     false,
   )
-  .action((opts: { targetName: string; owner: string; authorisedBy: string; environment: string; scopeNotes?: string; acknowledge: boolean }) => {
-    try {
-      if (!opts.acknowledge) {
-        fail(out(), new Error(`Pass --acknowledge to affirm: "${REQUIRED_ACKNOWLEDGEMENT}"`));
+  .action(
+    (opts: {
+      targetName: string;
+      owner: string;
+      authorisedBy: string;
+      environment: string;
+      scopeNotes?: string;
+      acknowledge: boolean;
+    }) => {
+      try {
+        if (!opts.acknowledge) {
+          fail(out(), new Error(`Pass --acknowledge to affirm: "${REQUIRED_ACKNOWLEDGEMENT}"`));
+        }
+        const declaration = withStore((store) =>
+          store.declareAuthorisation({
+            targetName: opts.targetName,
+            owner: opts.owner,
+            authorisedBy: opts.authorisedBy,
+            environment: opts.environment as 'local' | 'staging' | 'production' | 'other',
+            acknowledgement: REQUIRED_ACKNOWLEDGEMENT,
+            ...(opts.scopeNotes !== undefined ? { scopeNotes: opts.scopeNotes } : {}),
+          }),
+        );
+        emit(
+          out(),
+          { ok: true, declaration },
+          (d) =>
+            `Authorisation declared for "${d.declaration.targetName}" by ${d.declaration.authorisedBy}`,
+        );
+      } catch (error) {
+        fail(out(), error);
       }
-      const declaration = withStore((store) =>
-        store.declareAuthorisation({
-          targetName: opts.targetName,
-          owner: opts.owner,
-          authorisedBy: opts.authorisedBy,
-          environment: opts.environment as 'local' | 'staging' | 'production' | 'other',
-          acknowledgement: REQUIRED_ACKNOWLEDGEMENT,
-          ...(opts.scopeNotes !== undefined ? { scopeNotes: opts.scopeNotes } : {}),
-        }),
-      );
-      emit(out(), { ok: true, declaration }, (d) => `Authorisation declared for "${d.declaration.targetName}" by ${d.declaration.authorisedBy}`);
-    } catch (error) {
-      fail(out(), error);
-    }
-  });
+    },
+  );
 
 // ---- target add ----
 const target = program.command('target').description('manage the authorised target');
@@ -96,49 +116,60 @@ target
   .requiredOption('--environment <env>', 'local | staging | production | other')
   .option('--base-url <url>', 'base URL for web-app or http-api targets')
   .option('--description <text>', 'target description')
-  .action((opts: { name: string; kind: string; environment: string; baseUrl?: string; description?: string }) => {
-    try {
-      const added = withStore((store) =>
-        store.addTarget({
-          name: opts.name,
-          kind: opts.kind as 'web-app' | 'http-api' | 'imported-bundle',
-          environment: opts.environment as 'local' | 'staging' | 'production' | 'other',
-          ...(opts.baseUrl !== undefined ? { baseUrl: opts.baseUrl } : {}),
-          ...(opts.description !== undefined ? { description: opts.description } : {}),
-        }),
-      );
-      emit(out(), { ok: true, target: added }, (d) => `Added ${d.target.kind} target "${d.target.name}" (${d.target.id})`);
-    } catch (error) {
-      fail(out(), error);
-    }
-  });
-target
-  .command('list')
-  .action(() => {
-    try {
-      const targets = withStore((store) => store.listTargets());
-      emit(out(), { ok: true, targets }, (d) =>
-        d.targets.length === 0
-          ? 'No targets yet.'
-          : table([['ID', 'NAME', 'KIND', 'ENV'], ...d.targets.map((t) => [t.id, t.name, t.kind, t.environment])]),
-      );
-    } catch (error) {
-      fail(out(), error);
-    }
-  });
+  .action(
+    (opts: {
+      name: string;
+      kind: string;
+      environment: string;
+      baseUrl?: string;
+      description?: string;
+    }) => {
+      try {
+        const added = withStore((store) =>
+          store.addTarget({
+            name: opts.name,
+            kind: opts.kind as 'web-app' | 'http-api' | 'imported-bundle',
+            environment: opts.environment as 'local' | 'staging' | 'production' | 'other',
+            ...(opts.baseUrl !== undefined ? { baseUrl: opts.baseUrl } : {}),
+            ...(opts.description !== undefined ? { description: opts.description } : {}),
+          }),
+        );
+        emit(
+          out(),
+          { ok: true, target: added },
+          (d) => `Added ${d.target.kind} target "${d.target.name}" (${d.target.id})`,
+        );
+      } catch (error) {
+        fail(out(), error);
+      }
+    },
+  );
+target.command('list').action(() => {
+  try {
+    const targets = withStore((store) => store.listTargets());
+    emit(out(), { ok: true, targets }, (d) =>
+      d.targets.length === 0
+        ? 'No targets yet.'
+        : table([
+            ['ID', 'NAME', 'KIND', 'ENV'],
+            ...d.targets.map((t) => [t.id, t.name, t.kind, t.environment]),
+          ]),
+    );
+  } catch (error) {
+    fail(out(), error);
+  }
+});
 
 // ---- policy ----
 const policy = program.command('policy').description('view and edit the exploration policy');
-policy
-  .command('show')
-  .action(() => {
-    try {
-      const value = withStore((store) => store.getPolicy());
-      emit(out(), value, () => policyToYaml(value));
-    } catch (error) {
-      fail(out(), error);
-    }
-  });
+policy.command('show').action(() => {
+  try {
+    const value = withStore((store) => store.getPolicy());
+    emit(out(), value, () => policyToYaml(value));
+  } catch (error) {
+    fail(out(), error);
+  }
+});
 policy
   .command('set')
   .description('apply an edited policy document from a YAML file')
@@ -147,7 +178,11 @@ policy
     try {
       const updated = withStore((store) => {
         const current = store.getPolicy();
-        const next = applyPolicyYaml(current, readFileSync(opts.file, 'utf-8'), new Date().toISOString());
+        const next = applyPolicyYaml(
+          current,
+          readFileSync(opts.file, 'utf-8'),
+          new Date().toISOString(),
+        );
         return store.updatePolicy(next);
       });
       emit(out(), { ok: true, policy: updated }, () => `Policy updated (mode: ${updated.mode}).`);
@@ -201,50 +236,60 @@ evidence
   .option('--text <text>', 'inline text content')
   .option('--session <id>', 'session this evidence belongs to')
   .option('--source <text>', 'source label, e.g. a URL or step')
-  .action((opts: { kind: string; mediaType: string; file?: string; text?: string; session?: string; source?: string }) => {
-    try {
-      if (!opts.file && opts.text === undefined) fail(out(), new Error('Provide --file or --text'));
-      const content: Uint8Array | string = opts.file ? new Uint8Array(readFileSync(opts.file)) : opts.text!;
-      const result = withStore((store) =>
-        store.recordEvidence({
-          kind: opts.kind as never,
-          mediaType: opts.mediaType,
-          content,
-          ...(opts.session !== undefined ? { sessionId: opts.session } : {}),
-          ...(opts.source !== undefined ? { source: opts.source } : {}),
-        }),
-      );
-      emit(out(), { ok: true, ...result }, (d) => {
-        const redactions = d.evidence.redaction.reduce((n, f) => n + f.count, 0);
-        return `Recorded evidence ${d.evidence.id}\n  hash: ${d.evidence.contentHash}\n  redactions: ${redactions}${d.alreadyExisted ? '\n  (identical bytes already stored)' : ''}`;
-      });
-    } catch (error) {
-      fail(out(), error);
-    }
-  });
-evidence
-  .command('list')
-  .action(() => {
-    try {
-      const items = withStore((store) => store.listEvidence());
-      emit(out(), { ok: true, evidence: items }, (d) =>
-        d.evidence.length === 0
-          ? 'No evidence yet.'
-          : table([
-              ['ID', 'KIND', 'MEDIA', 'REDACTIONS', 'HASH'],
-              ...d.evidence.map((e) => [
-                e.id,
-                e.kind,
-                e.mediaType,
-                String(e.redaction.reduce((n, f) => n + f.count, 0)),
-                `${e.contentHash.slice(0, 12)}…`,
-              ]),
+  .action(
+    (opts: {
+      kind: string;
+      mediaType: string;
+      file?: string;
+      text?: string;
+      session?: string;
+      source?: string;
+    }) => {
+      try {
+        if (!opts.file && opts.text === undefined)
+          fail(out(), new Error('Provide --file or --text'));
+        const content: Uint8Array | string = opts.file
+          ? new Uint8Array(readFileSync(opts.file))
+          : opts.text!;
+        const result = withStore((store) =>
+          store.recordEvidence({
+            kind: opts.kind as never,
+            mediaType: opts.mediaType,
+            content,
+            ...(opts.session !== undefined ? { sessionId: opts.session } : {}),
+            ...(opts.source !== undefined ? { source: opts.source } : {}),
+          }),
+        );
+        emit(out(), { ok: true, ...result }, (d) => {
+          const redactions = d.evidence.redaction.reduce((n, f) => n + f.count, 0);
+          return `Recorded evidence ${d.evidence.id}\n  hash: ${d.evidence.contentHash}\n  redactions: ${redactions}${d.alreadyExisted ? '\n  (identical bytes already stored)' : ''}`;
+        });
+      } catch (error) {
+        fail(out(), error);
+      }
+    },
+  );
+evidence.command('list').action(() => {
+  try {
+    const items = withStore((store) => store.listEvidence());
+    emit(out(), { ok: true, evidence: items }, (d) =>
+      d.evidence.length === 0
+        ? 'No evidence yet.'
+        : table([
+            ['ID', 'KIND', 'MEDIA', 'REDACTIONS', 'HASH'],
+            ...d.evidence.map((e) => [
+              e.id,
+              e.kind,
+              e.mediaType,
+              String(e.redaction.reduce((n, f) => n + f.count, 0)),
+              `${e.contentHash.slice(0, 12)}…`,
             ]),
-      );
-    } catch (error) {
-      fail(out(), error);
-    }
-  });
+          ]),
+    );
+  } catch (error) {
+    fail(out(), error);
+  }
+});
 evidence
   .command('verify')
   .description('verify evidence integrity against stored hashes')
@@ -258,7 +303,9 @@ evidence
       });
       const ok = report.failed.length === 0;
       emit({ json: out().json }, { ok, ...report }, (d) =>
-        d.ok ? `Verified ${d.checked} evidence object(s): all intact.` : `FAILED: ${d.failed.length}/${d.checked} evidence object(s) failed integrity.`,
+        d.ok
+          ? `Verified ${d.checked} evidence object(s): all intact.`
+          : `FAILED: ${d.failed.length}/${d.checked} evidence object(s) failed integrity.`,
       );
       if (!ok) process.exit(1);
     } catch (error) {
@@ -277,7 +324,10 @@ program
       emit(out(), { ok: true, events }, (d) =>
         d.events.length === 0
           ? 'No events yet.'
-          : table([['TIME', 'TYPE', 'ACTOR'], ...d.events.map((e) => [e.timestamp, e.type, e.actor])]),
+          : table([
+              ['TIME', 'TYPE', 'ACTOR'],
+              ...d.events.map((e) => [e.timestamp, e.type, e.actor]),
+            ]),
       );
     } catch (error) {
       fail(out(), error);
@@ -293,8 +343,16 @@ program
     try {
       const bundle = withStore((store) => exportProject(store));
       writeFileSync(opts.out, `${JSON.stringify(bundle)}\n`);
-      emit(out(), { ok: true, out: opts.out, manifestHash: bundle.manifestHash, evidence: bundle.evidence.length }, (d) =>
-        `Exported to ${d.out}\n  manifest: ${d.manifestHash}\n  evidence objects: ${d.evidence}`,
+      emit(
+        out(),
+        {
+          ok: true,
+          out: opts.out,
+          manifestHash: bundle.manifestHash,
+          evidence: bundle.evidence.length,
+        },
+        (d) =>
+          `Exported to ${d.out}\n  manifest: ${d.manifestHash}\n  evidence objects: ${d.evidence}`,
       );
     } catch (error) {
       fail(out(), error);
@@ -312,7 +370,11 @@ program
       const store = importProject(bundle, opts.out);
       const project = store.getProject();
       store.close();
-      emit(out(), { ok: true, project, out: opts.out }, (d) => `Imported project ${d.project.name} into ${d.out} (integrity verified).`);
+      emit(
+        out(),
+        { ok: true, project, out: opts.out },
+        (d) => `Imported project ${d.project.name} into ${d.out} (integrity verified).`,
+      );
     } catch (error) {
       fail(out(), error);
     }
@@ -333,8 +395,11 @@ program
         };
       });
       const ok = report.evidenceFailed === 0;
-      emit(out(), { ok, ...report }, (d) =>
-        `${d.ok ? 'OK' : 'FAILED'}: ${d.evidenceChecked - d.evidenceFailed}/${d.evidenceChecked} evidence intact\nproject hash: ${d.projectHash}`,
+      emit(
+        out(),
+        { ok, ...report },
+        (d) =>
+          `${d.ok ? 'OK' : 'FAILED'}: ${d.evidenceChecked - d.evidenceFailed}/${d.evidenceChecked} evidence intact\nproject hash: ${d.projectHash}`,
       );
       if (!ok) process.exit(1);
     } catch (error) {
@@ -357,9 +422,13 @@ program
     } catch {
       sqliteOk = false;
     }
-    let project:
-      | { name: string; targets: number; evidence: number; events: number; authorised: boolean }
-      | null = null;
+    let project: {
+      name: string;
+      targets: number;
+      evidence: number;
+      events: number;
+      authorised: boolean;
+    } | null = null;
     try {
       project = withStore((store) => ({
         name: store.getProject().name,
@@ -392,4 +461,6 @@ program
     );
   });
 
-program.parseAsync(process.argv).catch((error) => fail({ json: Boolean(program.opts().json) }, error));
+program
+  .parseAsync(process.argv)
+  .catch((error) => fail({ json: Boolean(program.opts().json) }, error));

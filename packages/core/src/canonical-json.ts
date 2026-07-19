@@ -9,12 +9,7 @@
  */
 
 export type JsonValue =
-  | null
-  | boolean
-  | number
-  | string
-  | JsonValue[]
-  | { [key: string]: JsonValue };
+  null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
 
 function assertFiniteNumber(value: number): void {
   if (!Number.isFinite(value)) {
@@ -41,9 +36,7 @@ function canonicalise(value: unknown): string {
     const entries = Object.entries(value as Record<string, unknown>)
       .filter(([, v]) => v !== undefined)
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-    const body = entries
-      .map(([key, v]) => `${JSON.stringify(key)}:${canonicalise(v)}`)
-      .join(',');
+    const body = entries.map(([key, v]) => `${JSON.stringify(key)}:${canonicalise(v)}`).join(',');
     return `{${body}}`;
   }
 

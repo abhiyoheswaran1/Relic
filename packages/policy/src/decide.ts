@@ -63,7 +63,10 @@ export function decide(
 
   // Budgets and rate limits.
   if (context.depth !== undefined && context.depth > limits.maxDepth) {
-    return deny(`exploration depth ${context.depth} exceeds limit ${limits.maxDepth}`, 'limits.depth');
+    return deny(
+      `exploration depth ${context.depth} exceeds limit ${limits.maxDepth}`,
+      'limits.depth',
+    );
   }
   if (context.actionsSoFar !== undefined && context.actionsSoFar >= limits.maxActions) {
     return deny(`action budget of ${limits.maxActions} is exhausted`, 'limits.actions');

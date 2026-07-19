@@ -28,13 +28,10 @@ describe('canonicalJson', () => {
 
   it('produces valid JSON that round-trips to an equal value', () => {
     fc.assert(
-      fc.property(
-        fc.jsonValue({ maxDepth: 4 }),
-        (value) => {
-          const text = canonicalJson(value);
-          expect(JSON.parse(text)).toEqual(value);
-        },
-      ),
+      fc.property(fc.jsonValue({ maxDepth: 4 }), (value) => {
+        const text = canonicalJson(value);
+        expect(JSON.parse(text)).toEqual(value);
+      }),
     );
   });
 
