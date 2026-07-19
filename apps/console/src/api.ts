@@ -44,6 +44,7 @@ export const api = {
   overview: () => request<import('./types.js').Overview>('/api/overview'),
   evidence: () => request<import('./types.js').EvidenceObject[]>('/api/evidence'),
   observations: () => request<import('./types.js').Observation[]>('/api/observations'),
+  graph: () => request<import('./types.js').BehaviourGraph>('/api/graph'),
   events: () => request<import('./types.js').RelicEvent[]>('/api/events'),
   verify: () => request<import('./types.js').VerifyReport>('/api/verify'),
   async evidenceContent(id: string): Promise<{ text: string; mediaType: string }> {
@@ -52,6 +53,9 @@ export const api = {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
     if (!res.ok) throw new ApiError(res.status, `${res.status} ${res.statusText}`);
-    return { text: await res.text(), mediaType: res.headers.get('X-Relic-Media-Type') ?? 'text/plain' };
+    return {
+      text: await res.text(),
+      mediaType: res.headers.get('X-Relic-Media-Type') ?? 'text/plain',
+    };
   },
 };

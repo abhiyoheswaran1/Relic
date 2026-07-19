@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { hashesEqual } from '@relic/core';
+import { buildBehaviourGraph } from '@relic/behaviour-graph';
 import type { ProjectStore } from '@relic/storage';
 
 /**
@@ -20,17 +21,23 @@ const SECURITY_HEADERS: Record<string, string> = {
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'no-referrer',
-  'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy':
+    "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
 };
 
 function isTextual(mediaType: string): boolean {
   const base = mediaType.split(';', 1)[0]?.trim().toLowerCase() ?? '';
-  return base.startsWith('text/') || base.endsWith('+json') || base.endsWith('+xml') || [
-    'application/json',
-    'application/xml',
-    'application/javascript',
-    'application/x-ndjson',
-  ].includes(base);
+  return (
+    base.startsWith('text/') ||
+    base.endsWith('+json') ||
+    base.endsWith('+xml') ||
+    [
+      'application/json',
+      'application/xml',
+      'application/javascript',
+      'application/x-ndjson',
+    ].includes(base)
+  );
 }
 
 export function buildApp(store: ProjectStore, options: DaemonOptions): Hono {
@@ -47,7 +54,10 @@ export function buildApp(store: ProjectStore, options: DaemonOptions): Hono {
     const header = c.req.header('authorization') ?? '';
     const presented = header.startsWith('Bearer ') ? header.slice(7) : '';
     if (presented.length !== options.token.length || !hashesEqual(presented, options.token)) {
-      return c.json({ ok: false, error: { code: 'UNAUTHORISED', message: 'Missing or invalid token' } }, 401);
+      return c.json(
+        { ok: false, error: { code: 'UNAUTHORISED', message: 'Missing or invalid token' } },
+        401,
+      );
     }
     return next();
   });
@@ -83,12 +93,16 @@ export function buildApp(store: ProjectStore, options: DaemonOptions): Hono {
   app.get('/api/observations', (c) => c.json(store.listObservations()));
   app.get('/api/events', (c) => c.json(store.listEvents()));
   app.get('/api/evidence', (c) => c.json(store.listEvidence()));
+  app.get('/api/graph', (c) => c.json(buildBehaviourGraph(store)));
 
   app.get('/api/evidence/:id', (c) => {
     try {
       return c.json(store.getEvidence(c.req.param('id')));
     } catch {
-      return c.json({ ok: false, error: { code: 'NOT_FOUND', message: 'Evidence not found' } }, 404);
+      return c.json(
+        { ok: false, error: { code: 'NOT_FOUND', message: 'Evidence not found' } },
+        404,
+      );
     }
   });
 
@@ -99,16 +113,28 @@ export function buildApp(store: ProjectStore, options: DaemonOptions): Hono {
     try {
       evidence = store.getEvidence(c.req.param('id'));
     } catch {
-      return c.json({ ok: false, error: { code: 'NOT_FOUND', message: 'Evidence not found' } }, 404);
+      return c.json(
+        { ok: false, error: { code: 'NOT_FOUND', message: 'Evidence not found' } },
+        404,
+      );
     }
     const verified = store.verifyEvidence(evidence.id);
     if (!verified.ok) {
-      return c.json({ ok: false, error: { code: 'INTEGRITY_FAILED', message: 'Evidence failed integrity check' } }, 409);
+      return c.json(
+        {
+          ok: false,
+          error: { code: 'INTEGRITY_FAILED', message: 'Evidence failed integrity check' },
+        },
+        409,
+      );
     }
     const bytes = store.readEvidenceBytes(evidence.id);
     c.header('X-Relic-Media-Type', evidence.mediaType);
     c.header('Content-Disposition', 'inline');
-    c.header('Content-Type', isTextual(evidence.mediaType) ? 'text/plain; charset=utf-8' : 'application/octet-stream');
+    c.header(
+      'Content-Type',
+      isTextual(evidence.mediaType) ? 'text/plain; charset=utf-8' : 'application/octet-stream',
+    );
     return c.body(bytes as unknown as ArrayBuffer);
   });
 

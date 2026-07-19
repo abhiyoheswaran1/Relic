@@ -39,7 +39,13 @@ export interface RelicEvent {
 }
 
 export interface Overview {
-  project: { id: string; name: string; description?: string; relicVersion: string; createdAt: string };
+  project: {
+    id: string;
+    name: string;
+    description?: string;
+    relicVersion: string;
+    createdAt: string;
+  };
   authorised: boolean;
   authorisation: null | {
     targetName: string;
@@ -72,6 +78,41 @@ export interface ExplorationPolicy {
   requireConfirmationFor: string[];
   redaction: { secrets: string; personalData: string; screenshots: string };
   retention: { rawEvidenceDays: number; derivedArtifactDays: number };
+}
+
+export interface ScreenNode {
+  id: string;
+  route: string;
+  title: string;
+  captureCount: number;
+  status: 'observed' | 'confirmed';
+  firstObservedAt: string;
+  lastObservedAt: string;
+  actions: { label: string; kind: string }[];
+  fields: { label: string; control: string }[];
+  observationRefs: string[];
+  evidenceRefs: string[];
+}
+
+export interface TransitionEdge {
+  id: string;
+  fromRoute: string;
+  toRoute: string;
+  fromScreenId: string;
+  toScreenId: string;
+  observationRefs: string[];
+}
+
+export interface BehaviourGraph {
+  screens: ScreenNode[];
+  transitions: TransitionEdge[];
+  coverage: {
+    screens: number;
+    screensConfirmed: number;
+    screensWithControls: number;
+    transitions: number;
+    observationsUsed: number;
+  };
 }
 
 export interface VerifyReport {

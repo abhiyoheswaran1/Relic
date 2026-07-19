@@ -14,7 +14,11 @@ let evidenceId: string;
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'relic-daemon-'));
-  store = ProjectStore.create(join(dir, 'p'), { name: 'Example CRM' }, fixedClock('2026-07-19T12:00:00.000Z', 1000));
+  store = ProjectStore.create(
+    join(dir, 'p'),
+    { name: 'Example CRM' },
+    fixedClock('2026-07-19T12:00:00.000Z', 1000),
+  );
   store.declareAuthorisation({
     targetName: 'Example CRM',
     owner: 'Acme',
@@ -23,7 +27,11 @@ beforeEach(() => {
     acknowledgement: REQUIRED_ACKNOWLEDGEMENT,
   });
   const target = store.addTarget({ name: 'CRM', kind: 'web-app', environment: 'staging' });
-  const session = store.startSession({ targetId: target.id, kind: 'manual-demonstration', actor: 'alice' });
+  const session = store.startSession({
+    targetId: target.id,
+    kind: 'manual-demonstration',
+    actor: 'alice',
+  });
   evidenceId = store.recordEvidence({
     kind: 'http-exchange',
     mediaType: 'application/json',
@@ -54,7 +62,9 @@ describe('daemon API', () => {
   });
 
   it('refuses a wrong token', async () => {
-    const res = await app().request('/api/overview', { headers: { Authorization: 'Bearer wrong' } });
+    const res = await app().request('/api/overview', {
+      headers: { Authorization: 'Bearer wrong' },
+    });
     expect(res.status).toBe(401);
   });
 

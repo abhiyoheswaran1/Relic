@@ -1,8 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, ApiError, getToken, setToken } from './api.js';
-import type { EvidenceObject, Observation, Overview, RelicEvent, VerifyReport } from './types.js';
+import type {
+  BehaviourGraph,
+  EvidenceObject,
+  Observation,
+  Overview,
+  RelicEvent,
+  VerifyReport,
+} from './types.js';
 
-type View = 'overview' | 'workflow' | 'evidence' | 'events' | 'policy';
+type View = 'overview' | 'graph' | 'workflow' | 'evidence' | 'events' | 'policy';
 
 export function App() {
   const [token, setTok] = useState<string | null>(getToken());
@@ -30,7 +37,14 @@ export function App() {
   }, [token, loadOverview]);
 
   if (!token) {
-    return <TokenGate onSubmit={(t) => { setToken(t); setTok(t); }} />;
+    return (
+      <TokenGate
+        onSubmit={(t) => {
+          setToken(t);
+          setTok(t);
+        }}
+      />
+    );
   }
 
   return (
@@ -41,7 +55,16 @@ export function App() {
           <span className="tag">console</span>
         </div>
         <nav className="nav">
-          <NavItem label="Overview" active={view === 'overview'} onClick={() => setView('overview')} />
+          <NavItem
+            label="Overview"
+            active={view === 'overview'}
+            onClick={() => setView('overview')}
+          />
+          <NavItem
+            label="Behaviour graph"
+            active={view === 'graph'}
+            onClick={() => setView('graph')}
+          />
           <NavItem
             label="Workflow"
             count={overview?.counts.observations}
@@ -74,10 +97,15 @@ export function App() {
         {error && (
           <div className="banner failed">
             <strong>API error {error}</strong>
-            <span>The daemon rejected the request. Check the token and that the daemon is running.</span>
+            <span>
+              The daemon rejected the request. Check the token and that the daemon is running.
+            </span>
           </div>
         )}
-        {view === 'overview' && overview && <OverviewView overview={overview} onReload={loadOverview} />}
+        {view === 'overview' && overview && (
+          <OverviewView overview={overview} onReload={loadOverview} />
+        )}
+        {view === 'graph' && <GraphView />}
         {view === 'workflow' && <WorkflowView />}
         {view === 'evidence' && <EvidenceView />}
         {view === 'events' && <EventsView />}
@@ -87,7 +115,12 @@ export function App() {
   );
 }
 
-function NavItem(props: { label: string; count?: number | undefined; active: boolean; onClick: () => void }) {
+function NavItem(props: {
+  label: string;
+  count?: number | undefined;
+  active: boolean;
+  onClick: () => void;
+}) {
   return (
     <button aria-current={props.active} onClick={props.onClick}>
       <span>{props.label}</span>
@@ -103,8 +136,9 @@ function TokenGate(props: { onSubmit: (token: string) => void }) {
       <div className="panel-body">
         <h2>Session token required</h2>
         <p className="muted">
-          Start the daemon with <span className="mono">relic-daemon --project &lt;dir&gt;</span> and open the URL it
-          prints. It carries the token in the address fragment. You can also paste the token here.
+          Start the daemon with <span className="mono">relic-daemon --project &lt;dir&gt;</span> and
+          open the URL it prints. It carries the token in the address fragment. You can also paste
+          the token here.
         </p>
         <input
           className="mono"
@@ -113,7 +147,11 @@ function TokenGate(props: { onSubmit: (token: string) => void }) {
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && value && props.onSubmit(value.trim())}
         />
-        <button className="action primary" disabled={!value} onClick={() => props.onSubmit(value.trim())}>
+        <button
+          className="action primary"
+          disabled={!value}
+          onClick={() => props.onSubmit(value.trim())}
+        >
           Open console
         </button>
       </div>
@@ -178,8 +216,8 @@ function OverviewView(props: { overview: Overview; onReload: () => void }) {
             {verify && <span className="mono dim">project {verify.projectHash.slice(0, 16)}…</span>}
           </div>
           <p className="muted" style={{ marginBottom: 0 }}>
-            Each evidence blob is re-hashed and compared with the content address it was filed under. A mismatch
-            means the bytes changed since capture.
+            Each evidence blob is re-hashed and compared with the content address it was filed
+            under. A mismatch means the bytes changed since capture.
           </p>
         </div>
       </div>
@@ -196,6 +234,94 @@ function Stat(props: { n: number; k: string }) {
   );
 }
 
+function GraphView() {
+  const [graph, setGraph] = useState<BehaviourGraph | null>(null);
+  useEffect(() => {
+    api.graph().then(setGraph);
+  }, []);
+  if (!graph) return <Loading />;
+  if (graph.screens.length === 0)
+    return (
+      <>
+        <div className="view-head">
+          <h2>Behaviour graph</h2>
+          <p>Screens, controls, and transitions derived from captured observations.</p>
+        </div>
+        <Empty message="No screens yet. Capture a target to build the graph." />
+      </>
+    );
+  const transitionsFrom = (id: string) => graph.transitions.filter((t) => t.fromScreenId === id);
+  return (
+    <>
+      <div className="view-head">
+        <h2>Behaviour graph</h2>
+        <p>
+          Every screen and transition is derived from immutable observations and links back to them.
+        </p>
+      </div>
+      <div className="grid cols-4">
+        <Stat n={graph.coverage.screens} k="Screens" />
+        <Stat n={graph.coverage.screensConfirmed} k="Confirmed" />
+        <Stat n={graph.coverage.transitions} k="Transitions" />
+        <Stat n={graph.coverage.screensWithControls} k="With controls" />
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        {graph.screens.map((s) => (
+          <div key={s.id} className="panel">
+            <div
+              className="panel-head"
+              style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem' }}
+            >
+              <span>
+                {s.title} <span className="mono dim">{s.route}</span>
+              </span>
+              <span className={`badge ${s.status === 'confirmed' ? 'verified' : 'neutral'}`}>
+                {s.status} ×{s.captureCount}
+              </span>
+            </div>
+            <div
+              className="panel-body"
+              style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}
+            >
+              {s.fields.length > 0 && (
+                <div>
+                  <span className="mono dim">fields: </span>
+                  {s.fields.map((f) => (
+                    <span key={f.label} className="badge neutral plain" style={{ marginRight: 4 }}>
+                      {f.label || f.control}
+                    </span>
+                  ))}
+                </div>
+              )}
+              {s.actions.length > 0 && (
+                <div>
+                  <span className="mono dim">actions: </span>
+                  {s.actions.map((a) => (
+                    <span key={a.label} className="badge neutral plain" style={{ marginRight: 4 }}>
+                      {a.label}
+                    </span>
+                  ))}
+                </div>
+              )}
+              {transitionsFrom(s.id).length > 0 && (
+                <div className="mono dim">
+                  leads to:{' '}
+                  {transitionsFrom(s.id)
+                    .map((t) => t.toRoute)
+                    .join(', ')}
+                </div>
+              )}
+              <div className="mono dim">
+                {s.observationRefs.length} observation(s), {s.evidenceRefs.length} evidence
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
 function WorkflowView() {
   const [observations, setObservations] = useState<Observation[] | null>(null);
   useEffect(() => {
@@ -207,7 +333,9 @@ function WorkflowView() {
       <>
         <div className="view-head">
           <h2>Workflow</h2>
-          <p>Captured pages and the transitions between them appear here as a demonstrated sequence.</p>
+          <p>
+            Captured pages and the transitions between them appear here as a demonstrated sequence.
+          </p>
         </div>
         <Empty message="No captures yet. Run: relic capture --target <id> --url <url>" />
       </>
@@ -216,10 +344,16 @@ function WorkflowView() {
     <>
       <div className="view-head">
         <h2>Workflow</h2>
-        <p>A demonstrated sequence, reconstructed from observations. Each captured page links to its evidence.</p>
+        <p>
+          A demonstrated sequence, reconstructed from observations. Each captured page links to its
+          evidence.
+        </p>
       </div>
       <div className="panel">
-        <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+        <div
+          className="panel-body"
+          style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}
+        >
           {observations.map((o) => (
             <div
               key={o.id}
@@ -231,7 +365,9 @@ function WorkflowView() {
                 borderBottom: '1px solid var(--border)',
               }}
             >
-              <span className={`badge ${o.kind === 'navigation' ? 'neutral' : 'verified'} plain`}>{o.kind}</span>
+              <span className={`badge ${o.kind === 'navigation' ? 'neutral' : 'verified'} plain`}>
+                {o.kind}
+              </span>
               <span style={{ flex: 1 }}>{o.summary}</span>
               {o.evidenceRefs.length > 0 && (
                 <span className="mono dim">{o.evidenceRefs.length} evidence</span>
@@ -279,7 +415,11 @@ function EvidenceView() {
                 {items.map((e) => {
                   const redactions = e.redaction.reduce((n, f) => n + f.count, 0);
                   return (
-                    <tr key={e.id} aria-selected={selected?.id === e.id} onClick={() => setSelected(e)}>
+                    <tr
+                      key={e.id}
+                      aria-selected={selected?.id === e.id}
+                      onClick={() => setSelected(e)}
+                    >
                       <td>{e.kind}</td>
                       <td className="mono dim">{e.mediaType}</td>
                       <td>
@@ -300,7 +440,11 @@ function EvidenceView() {
         <div className="panel">
           <div className="panel-head">Evidence detail</div>
           <div className="panel-body">
-            {selected ? <EvidenceDetail evidence={selected} /> : <p className="muted">Select an object to inspect it.</p>}
+            {selected ? (
+              <EvidenceDetail evidence={selected} />
+            ) : (
+              <p className="muted">Select an object to inspect it.</p>
+            )}
           </div>
         </div>
       </div>
@@ -451,7 +595,10 @@ function PolicyView(props: { overview: Overview }) {
     <>
       <div className="view-head">
         <h2>Authorisation &amp; policy</h2>
-        <p>The boundaries within which Relic may act. Conservative by default; nothing here explores yet.</p>
+        <p>
+          The boundaries within which Relic may act. Conservative by default; nothing here explores
+          yet.
+        </p>
       </div>
       <div className="split">
         <div className="panel">
@@ -477,7 +624,10 @@ function PolicyView(props: { overview: Overview }) {
         </div>
         <div className="panel">
           <div className="panel-head">Exploration policy — {policy.mode}</div>
-          <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <div
+            className="panel-body"
+            style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
+          >
             <div style={{ display: 'flex', gap: '0.375rem', flexWrap: 'wrap' }}>
               {perms.map(([key, value]) => (
                 <span key={key} className={`badge ${value ? 'verified' : 'neutral'}`}>
@@ -500,7 +650,8 @@ function PolicyView(props: { overview: Overview }) {
               </dd>
               <dt>Retention</dt>
               <dd>
-                evidence {policy.retention.rawEvidenceDays}d, artifacts {policy.retention.derivedArtifactDays}d
+                evidence {policy.retention.rawEvidenceDays}d, artifacts{' '}
+                {policy.retention.derivedArtifactDays}d
               </dd>
             </dl>
           </div>
