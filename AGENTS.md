@@ -78,4 +78,46 @@ Safety rules:
 - Update DECISIONS.md when architecture or public behavior changes.
 <!-- agentloopkit:end -->
 
+## Relic project context
+
+Relic reconstructs how software behaves from authorised, black-box observation:
+you demonstrate a system from the outside and Relic preserves what it sees as
+tamper-evident evidence. This build covers Phase 0 (engineering foundation) and
+Phase 1 (evidence foundation); capture, the behaviour graph, experiments,
+inference, artifact generation, and the Ghost API are later phases and are not
+built yet.
+
+Architecture:
+
+- Packages: `@relic/core` (ids, canonical JSON, SHA-256 hashing, redaction,
+  migrations, clock, logging), `@relic/domain` (Zod aggregates), `@relic/events`
+  (event envelope and vocabulary), `@relic/evidence-store` (content-addressed,
+  write-once blobs; redaction before storage), `@relic/policy` (authorisation,
+  versioned exploration policy, pure `decide()` evaluator), `@relic/storage`
+  (`node:sqlite` project store enforcing authorisation, tamper-evident
+  export/import).
+- Apps: `@relic/cli` (the `relic` command). A local daemon and web console are
+  in progress.
+
+Non-negotiables:
+
+- **Authorised only.** No target work happens before an authorisation
+  declaration is recorded and enforced.
+- **Evidence before assertion.** Claims are backed by stored, verifiable
+  evidence, not by narration.
+- **Local-first.** No telemetry, no source upload, no outbound network by
+  default. Redaction runs before storage.
+- **No fake completeness.** A red or partial verification verdict is not
+  success. Do not document features that are not built.
+
+Where docs live: design in `docs/design/`, plans in `docs/plans/`, ADRs in
+`docs/decisions/`, security in `docs/security/`, and the Baseframe workflow in
+`docs/engineering/`.
+
+Verification gate (must pass before review):
+
+```
+pnpm typecheck && pnpm lint && pnpm format && pnpm test && pnpm build
+veris verify
+```
 

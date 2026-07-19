@@ -1,0 +1,73 @@
+export interface RedactionFinding {
+  ruleId: string;
+  category: 'secret' | 'personal-data';
+  count: number;
+}
+
+export interface EvidenceObject {
+  id: string;
+  kind: string;
+  mediaType: string;
+  contentHash: string;
+  byteLength: number;
+  redaction: RedactionFinding[];
+  redactionApplied: boolean;
+  source?: string;
+  sessionId?: string;
+  capturedAt: string;
+}
+
+export interface RelicEvent {
+  id: string;
+  type: string;
+  timestamp: string;
+  actor: string;
+  correlationId: string;
+  causationId?: string;
+  sessionId?: string;
+  payload: Record<string, unknown>;
+  evidenceRefs: string[];
+}
+
+export interface Overview {
+  project: { id: string; name: string; description?: string; relicVersion: string; createdAt: string };
+  authorised: boolean;
+  authorisation: null | {
+    targetName: string;
+    owner: string;
+    authorisedBy: string;
+    environment: string;
+    acknowledgedAt: string;
+    scopeNotes?: string;
+  };
+  policy: ExplorationPolicy;
+  counts: {
+    targets: number;
+    sessions: number;
+    evidence: number;
+    evidenceWithRedactions: number;
+    observations: number;
+    events: number;
+  };
+}
+
+export interface ExplorationPolicy {
+  mode: string;
+  limits: { maxDepth: number; maxActions: number; maxRequestsPerMinute: number };
+  permissions: {
+    allowMutations: boolean;
+    allowFileDownloads: boolean;
+    allowExternalNavigation: boolean;
+    allowDestructiveActions: boolean;
+  };
+  requireConfirmationFor: string[];
+  redaction: { secrets: string; personalData: string; screenshots: string };
+  retention: { rawEvidenceDays: number; derivedArtifactDays: number };
+}
+
+export interface VerifyReport {
+  ok: boolean;
+  checked: number;
+  failed: { contentHash: string; reason?: string }[];
+  projectHash: string;
+}

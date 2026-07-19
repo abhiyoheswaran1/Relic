@@ -1,0 +1,30 @@
+# Dependency updates for the root workspace.
+#
+# Dependency automation must not bypass CI verification. Every Dependabot PR
+# runs the full CI job (typecheck, lint, format, test, build) and is merged
+# only after that job passes. A green Dependabot PR is not a green build until
+# CI says so.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    groups:
+      # Baseframe Labs developer tools move together; review their changelogs
+      # as a set rather than one PR per package.
+      baseframe-tools:
+        patterns:
+          - projscan
+          - agentloopkit
+          - agentflight
+          - veriskit
+      # Everything else in devDependencies, grouped to keep PR volume low.
+      dev-dependencies:
+        dependency-type: development
+        exclude-patterns:
+          - projscan
+          - agentloopkit
+          - agentflight
+          - veriskit

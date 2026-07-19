@@ -1,0 +1,22 @@
+{
+  "name": "@relic/daemon",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "relic-daemon": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --clean --sourcemap",
+    "dev": "tsx watch src/index.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.13.7",
+    "@relic/core": "workspace:*",
+    "@relic/domain": "workspace:*",
+    "@relic/events": "workspace:*",
+    "@relic/policy": "workspace:*",
+    "@relic/storage": "workspace:*",
+    "hono": "^4.6.15"
+  }
+}

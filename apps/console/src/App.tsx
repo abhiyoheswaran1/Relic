@@ -1,0 +1,462 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { api, ApiError, getToken, setToken } from './api.js';
+import type { EvidenceObject, Overview, RelicEvent, VerifyReport } from './types.js';
+
+type View = 'overview' | 'evidence' | 'events' | 'policy';
+
+export function App() {
+  const [token, setTok] = useState<string | null>(getToken());
+  const [theme, setTheme] = useState<'dark' | 'light'>(
+    (localStorage.getItem('relic.theme') as 'dark' | 'light') ?? 'dark',
+  );
+  const [view, setView] = useState<View>('overview');
+  const [overview, setOverview] = useState<Overview | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('relic.theme', theme);
+  }, [theme]);
+
+  const loadOverview = useCallback(() => {
+    api
+      .overview()
+      .then(setOverview)
+      .catch((e: unknown) => setError(e instanceof ApiError ? `${e.status}` : String(e)));
+  }, []);
+
+  useEffect(() => {
+    if (token) loadOverview();
+  }, [token, loadOverview]);
+
+  if (!token) {
+    return <TokenGate onSubmit={(t) => { setToken(t); setTok(t); }} />;
+  }
+
+  return (
+    <div className="app">
+      <aside className="sidebar">
+        <div className="brand">
+          <h1>Relic</h1>
+          <span className="tag">console</span>
+        </div>
+        <nav className="nav">
+          <NavItem label="Overview" active={view === 'overview'} onClick={() => setView('overview')} />
+          <NavItem
+            label="Evidence"
+            count={overview?.counts.evidence}
+            active={view === 'evidence'}
+            onClick={() => setView('evidence')}
+          />
+          <NavItem
+            label="Events"
+            count={overview?.counts.events}
+            active={view === 'events'}
+            onClick={() => setView('events')}
+          />
+          <NavItem label="Policy" active={view === 'policy'} onClick={() => setView('policy')} />
+        </nav>
+        <div className="foot">
+          {overview && <span className="mono">{overview.project.name}</span>}
+          <button className="icon" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+            {theme === 'dark' ? 'Light theme' : 'Dark theme'}
+          </button>
+          <span>Relic {overview?.project.relicVersion ?? ''}</span>
+        </div>
+      </aside>
+      <main className="main">
+        {error && (
+          <div className="banner failed">
+            <strong>API error {error}</strong>
+            <span>The daemon rejected the request. Check the token and that the daemon is running.</span>
+          </div>
+        )}
+        {view === 'overview' && overview && <OverviewView overview={overview} onReload={loadOverview} />}
+        {view === 'evidence' && <EvidenceView />}
+        {view === 'events' && <EventsView />}
+        {view === 'policy' && overview && <PolicyView overview={overview} />}
+      </main>
+    </div>
+  );
+}
+
+function NavItem(props: { label: string; count?: number | undefined; active: boolean; onClick: () => void }) {
+  return (
+    <button aria-current={props.active} onClick={props.onClick}>
+      <span>{props.label}</span>
+      {typeof props.count === 'number' && <span className="count">{props.count}</span>}
+    </button>
+  );
+}
+
+function TokenGate(props: { onSubmit: (token: string) => void }) {
+  const [value, setValue] = useState('');
+  return (
+    <div className="token-gate panel">
+      <div className="panel-body">
+        <h2>Session token required</h2>
+        <p className="muted">
+          Start the daemon with <span className="mono">relic-daemon --project &lt;dir&gt;</span> and open the URL it
+          prints. It carries the token in the address fragment. You can also paste the token here.
+        </p>
+        <input
+          className="mono"
+          placeholder="token"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && value && props.onSubmit(value.trim())}
+        />
+        <button className="action primary" disabled={!value} onClick={() => props.onSubmit(value.trim())}>
+          Open console
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function OverviewView(props: { overview: Overview; onReload: () => void }) {
+  const { overview } = props;
+  const [verify, setVerify] = useState<VerifyReport | null>(null);
+  const [verifying, setVerifying] = useState(false);
+
+  const runVerify = () => {
+    setVerifying(true);
+    api
+      .verify()
+      .then(setVerify)
+      .finally(() => setVerifying(false));
+  };
+
+  return (
+    <>
+      <div className="view-head">
+        <h2>{overview.project.name}</h2>
+        <p>{overview.project.description ?? 'No description.'}</p>
+      </div>
+
+      {overview.authorised ? (
+        <div className="banner verified">
+          <span className="badge verified plain">Authorised</span>
+          <span>
+            {overview.authorisation?.owner} — analysed by {overview.authorisation?.authorisedBy} in{' '}
+            {overview.authorisation?.environment}
+          </span>
+        </div>
+      ) : (
+        <div className="banner failed">
+          <span className="badge failed plain">Not authorised</span>
+          <span>No authorisation declared. Targets cannot be added.</span>
+        </div>
+      )}
+
+      <div className="grid cols-4">
+        <Stat n={overview.counts.targets} k="Targets" />
+        <Stat n={overview.counts.sessions} k="Sessions" />
+        <Stat n={overview.counts.evidence} k="Evidence objects" />
+        <Stat n={overview.counts.events} k="Events" />
+      </div>
+
+      <div className="panel">
+        <div className="panel-head">Integrity</div>
+        <div className="panel-body">
+          <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
+            <button className="action primary" onClick={runVerify} disabled={verifying}>
+              {verifying ? 'Verifying…' : 'Verify all evidence'}
+            </button>
+            {verify && (
+              <span className={`badge ${verify.ok ? 'verified' : 'failed'}`}>
+                {verify.ok ? `${verify.checked} intact` : `${verify.failed.length} failed`}
+              </span>
+            )}
+            {verify && <span className="mono dim">project {verify.projectHash.slice(0, 16)}…</span>}
+          </div>
+          <p className="muted" style={{ marginBottom: 0 }}>
+            Each evidence blob is re-hashed and compared with the content address it was filed under. A mismatch
+            means the bytes changed since capture.
+          </p>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function Stat(props: { n: number; k: string }) {
+  return (
+    <div className="stat">
+      <div className="n">{props.n}</div>
+      <div className="k">{props.k}</div>
+    </div>
+  );
+}
+
+function EvidenceView() {
+  const [items, setItems] = useState<EvidenceObject[] | null>(null);
+  const [selected, setSelected] = useState<EvidenceObject | null>(null);
+
+  useEffect(() => {
+    api.evidence().then(setItems);
+  }, []);
+
+  if (!items) return <Loading />;
+  if (items.length === 0) return <Empty message="No evidence recorded yet." />;
+
+  return (
+    <>
+      <div className="view-head">
+        <h2>Evidence</h2>
+        <p>Every object is content-addressed and written once. Redaction runs before storage.</p>
+      </div>
+      <div className="split">
+        <div className="panel">
+          <div className="panel-head">{items.length} objects</div>
+          <div className="table-wrap">
+            <table className="data">
+              <thead>
+                <tr>
+                  <th>Kind</th>
+                  <th>Media</th>
+                  <th>Redactions</th>
+                  <th>Hash</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((e) => {
+                  const redactions = e.redaction.reduce((n, f) => n + f.count, 0);
+                  return (
+                    <tr key={e.id} aria-selected={selected?.id === e.id} onClick={() => setSelected(e)}>
+                      <td>{e.kind}</td>
+                      <td className="mono dim">{e.mediaType}</td>
+                      <td>
+                        {redactions > 0 ? (
+                          <span className="badge redacted">{redactions}</span>
+                        ) : (
+                          <span className="badge neutral plain">none</span>
+                        )}
+                      </td>
+                      <td className="mono dim">{e.contentHash.slice(0, 12)}…</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div className="panel">
+          <div className="panel-head">Evidence detail</div>
+          <div className="panel-body">
+            {selected ? <EvidenceDetail evidence={selected} /> : <p className="muted">Select an object to inspect it.</p>}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function EvidenceDetail(props: { evidence: EvidenceObject }) {
+  const { evidence } = props;
+  const [content, setContent] = useState<string | null>(null);
+  const [contentError, setContentError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setContent(null);
+    setContentError(null);
+    api
+      .evidenceContent(evidence.id)
+      .then((r) => setContent(r.text))
+      .catch((e: unknown) => setContentError(e instanceof ApiError ? `${e.status}` : String(e)));
+  }, [evidence.id]);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      <dl className="kv">
+        <dt>ID</dt>
+        <dd className="mono">{evidence.id}</dd>
+        <dt>Kind</dt>
+        <dd>{evidence.kind}</dd>
+        <dt>Captured</dt>
+        <dd className="mono dim">{evidence.capturedAt}</dd>
+        {evidence.source && (
+          <>
+            <dt>Source</dt>
+            <dd>{evidence.source}</dd>
+          </>
+        )}
+        {evidence.sessionId && (
+          <>
+            <dt>Session</dt>
+            <dd className="mono dim">{evidence.sessionId}</dd>
+          </>
+        )}
+        <dt>Bytes</dt>
+        <dd className="mono">{evidence.byteLength}</dd>
+        <dt>Hash</dt>
+        <dd className="mono" style={{ wordBreak: 'break-all' }}>
+          {evidence.contentHash}
+        </dd>
+      </dl>
+
+      <div>
+        <div className="panel-head" style={{ border: 'none', padding: '0 0 0.5rem' }}>
+          Redaction
+        </div>
+        {evidence.redaction.length === 0 ? (
+          <span className="badge neutral plain">nothing matched</span>
+        ) : (
+          <div style={{ display: 'flex', gap: '0.375rem', flexWrap: 'wrap' }}>
+            {evidence.redaction.map((f) => (
+              <span key={f.ruleId} className="badge redacted" title={f.category}>
+                {f.ruleId} ×{f.count}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div>
+        <div className="panel-head" style={{ border: 'none', padding: '0 0 0.5rem' }}>
+          Stored content (redacted, shown as text)
+        </div>
+        {contentError ? (
+          <div className="banner failed">Could not load content ({contentError}).</div>
+        ) : content === null ? (
+          <Loading />
+        ) : (
+          <pre className="content">{renderRedacted(content)}</pre>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const REDACTION_MARKER = /(«REDACTED:[^»]*»)/g;
+
+function renderRedacted(text: string) {
+  return text.split(REDACTION_MARKER).map((part, i) =>
+    REDACTION_MARKER.test(part) ? (
+      <mark key={i} className="redaction">
+        {part}
+      </mark>
+    ) : (
+      <span key={i}>{part}</span>
+    ),
+  );
+}
+
+function EventsView() {
+  const [events, setEvents] = useState<RelicEvent[] | null>(null);
+  useEffect(() => {
+    api.events().then(setEvents);
+  }, []);
+  if (!events) return <Loading />;
+  if (events.length === 0) return <Empty message="No events yet." />;
+  return (
+    <>
+      <div className="view-head">
+        <h2>Event history</h2>
+        <p>Every change to the project is recorded as an event, in causal order.</p>
+      </div>
+      <div className="panel">
+        <div className="table-wrap">
+          <table className="data">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Type</th>
+                <th>Actor</th>
+                <th>Evidence</th>
+              </tr>
+            </thead>
+            <tbody>
+              {events.map((e) => (
+                <tr key={e.id} style={{ cursor: 'default' }}>
+                  <td className="mono dim">{e.timestamp}</td>
+                  <td>
+                    <span className="badge neutral plain">{e.type}</span>
+                  </td>
+                  <td>{e.actor}</td>
+                  <td className="mono dim">{e.evidenceRefs.length || ''}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function PolicyView(props: { overview: Overview }) {
+  const { policy, authorisation } = props.overview;
+  const perms = useMemo(
+    () => Object.entries(policy.permissions) as [string, boolean][],
+    [policy.permissions],
+  );
+  return (
+    <>
+      <div className="view-head">
+        <h2>Authorisation &amp; policy</h2>
+        <p>The boundaries within which Relic may act. Conservative by default; nothing here explores yet.</p>
+      </div>
+      <div className="split">
+        <div className="panel">
+          <div className="panel-head">Authorisation</div>
+          <div className="panel-body">
+            {authorisation ? (
+              <dl className="kv">
+                <dt>Target</dt>
+                <dd>{authorisation.targetName}</dd>
+                <dt>Owner</dt>
+                <dd>{authorisation.owner}</dd>
+                <dt>Authorised by</dt>
+                <dd>{authorisation.authorisedBy}</dd>
+                <dt>Environment</dt>
+                <dd>{authorisation.environment}</dd>
+                <dt>Acknowledged</dt>
+                <dd className="mono dim">{authorisation.acknowledgedAt}</dd>
+              </dl>
+            ) : (
+              <span className="badge failed plain">Not authorised</span>
+            )}
+          </div>
+        </div>
+        <div className="panel">
+          <div className="panel-head">Exploration policy — {policy.mode}</div>
+          <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <div style={{ display: 'flex', gap: '0.375rem', flexWrap: 'wrap' }}>
+              {perms.map(([key, value]) => (
+                <span key={key} className={`badge ${value ? 'verified' : 'neutral'}`}>
+                  {key}: {value ? 'on' : 'off'}
+                </span>
+              ))}
+            </div>
+            <dl className="kv">
+              <dt>Max depth</dt>
+              <dd className="mono">{policy.limits.maxDepth}</dd>
+              <dt>Max actions</dt>
+              <dd className="mono">{policy.limits.maxActions}</dd>
+              <dt>Rate limit</dt>
+              <dd className="mono">{policy.limits.maxRequestsPerMinute}/min</dd>
+              <dt>Confirm before</dt>
+              <dd>{policy.requireConfirmationFor.join(', ')}</dd>
+              <dt>Redaction</dt>
+              <dd>
+                secrets {policy.redaction.secrets}, personal data {policy.redaction.personalData}
+              </dd>
+              <dt>Retention</dt>
+              <dd>
+                evidence {policy.retention.rawEvidenceDays}d, artifacts {policy.retention.derivedArtifactDays}d
+              </dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function Loading() {
+  return <p className="muted">Loading…</p>;
+}
+function Empty(props: { message: string }) {
+  return <div className="empty">{props.message}</div>;
+}

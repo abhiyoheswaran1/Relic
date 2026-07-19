@@ -61,13 +61,16 @@ packages/
   evidence-store/  content-addressed write-once blob store with redaction pipeline and manifests
   policy/          authorisation declaration, exploration-policy schema, and a decide() evaluator
   storage/         SQLite project persistence plus deterministic export/import bundles
-  design-system/   Impeccable-driven tokens and primitives used by the console
-  test-fixtures/   deterministic fixtures (a synthetic target's observations, not a real adapter)
 apps/
   cli/             the relic command-line interface
   daemon/          local HTTP API bound to loopback with a per-project token
-  console/         React web console served by the daemon
+  console/         React web console served by the daemon; design tokens live here
 ```
+
+A shared `design-system` package is deferred until a second interface consumes the tokens; with
+one consumer they live in the console. The `test-fixtures` package from the original sketch was
+removed rather than shipped empty — tests use inline fixtures. Both choices follow the rule that a
+package exists only when it owns real, shared behaviour.
 
 Runtime choices, decided from the thesis and repository evidence rather than asked:
 
