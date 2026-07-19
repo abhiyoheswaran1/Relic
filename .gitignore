@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+*.tsbuildinfo
+
+# Test / coverage
+coverage/
+.vitest/
+test-results/
+playwright-report/
+.playwright/
+
+# Baseframe tool runtime state (evidence kept out of product diffs)
+.agentflight/
+.agentloop/runs/
+.veris/cache/
+.projscan/cache/
+
+# Local project data and scratch
+*.local
+.env
+.env.*
+!.env.example
+tmp/
+scratch/
+
+# Relic project working directories created during manual testing
+/example-projects/
+
+# OS
+.DS_Store

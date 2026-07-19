@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["node"],
+    "baseUrl": ".",
+    "paths": {
+      "@relic/core": ["packages/core/src/index.ts"],
+      "@relic/domain": ["packages/domain/src/index.ts"],
+      "@relic/events": ["packages/events/src/index.ts"],
+      "@relic/evidence-store": ["packages/evidence-store/src/index.ts"],
+      "@relic/policy": ["packages/policy/src/index.ts"],
+      "@relic/storage": ["packages/storage/src/index.ts"],
+      "@relic/test-fixtures": ["packages/test-fixtures/src/index.ts"]
+    }
+  },
+  "include": ["packages/*/src", "apps/cli/src", "apps/daemon/src", "scripts"],
+  "exclude": ["**/dist", "**/node_modules", "apps/console"]
+}

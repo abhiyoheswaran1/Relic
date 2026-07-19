@@ -1,0 +1,22 @@
+{
+  "name": "@relic/cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "relic": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --clean --sourcemap"
+  },
+  "dependencies": {
+    "@relic/core": "workspace:*",
+    "@relic/domain": "workspace:*",
+    "@relic/events": "workspace:*",
+    "@relic/evidence-store": "workspace:*",
+    "@relic/policy": "workspace:*",
+    "@relic/storage": "workspace:*",
+    "commander": "^13.0.0",
+    "yaml": "^2.7.0"
+  }
+}

@@ -1,0 +1,42 @@
+import type { MigrationPlan } from '@relic/core';
+import { PROJECT_SCHEMA_VERSION } from './project.js';
+import { TARGET_SCHEMA_VERSION, FINGERPRINT_SCHEMA_VERSION } from './target.js';
+import { SESSION_SCHEMA_VERSION } from './session.js';
+import { OBSERVATION_SCHEMA_VERSION } from './observation.js';
+import { EVIDENCE_SCHEMA_VERSION } from './evidence.js';
+
+/**
+ * The current schema version of each domain aggregate, and the migration plan
+ * that upgrades a stored record to it. Every aggregate is at version 1 today
+ * with no steps yet; the storage layer runs these plans on read, so the day a
+ * shape changes, adding a step here is all it takes.
+ */
+export type DomainAggregate =
+  | 'project'
+  | 'target'
+  | 'fingerprint'
+  | 'session'
+  | 'observation'
+  | 'evidence';
+
+export const AGGREGATE_VERSIONS: Record<DomainAggregate, number> = {
+  project: PROJECT_SCHEMA_VERSION,
+  target: TARGET_SCHEMA_VERSION,
+  fingerprint: FINGERPRINT_SCHEMA_VERSION,
+  session: SESSION_SCHEMA_VERSION,
+  observation: OBSERVATION_SCHEMA_VERSION,
+  evidence: EVIDENCE_SCHEMA_VERSION,
+};
+
+function plan(name: DomainAggregate): MigrationPlan<Record<string, unknown>> {
+  return { name, currentVersion: AGGREGATE_VERSIONS[name], steps: [] };
+}
+
+export const DOMAIN_MIGRATIONS: Record<DomainAggregate, MigrationPlan<Record<string, unknown>>> = {
+  project: plan('project'),
+  target: plan('target'),
+  fingerprint: plan('fingerprint'),
+  session: plan('session'),
+  observation: plan('observation'),
+  evidence: plan('evidence'),
+};

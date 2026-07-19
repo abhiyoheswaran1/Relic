@@ -1,0 +1,8 @@
+dist/
+coverage/
+pnpm-lock.yaml
+*.md
+.agentflight/
+.agentloop/
+.veris/
+.projscan/

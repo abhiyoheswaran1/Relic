@@ -1,0 +1,24 @@
+{
+  "name": "@relic/policy",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean --sourcemap"
+  },
+  "dependencies": {
+    "@relic/core": "workspace:*",
+    "@relic/domain": "workspace:*",
+    "yaml": "^2.7.0",
+    "zod": "^3.24.1"
+  }
+}
