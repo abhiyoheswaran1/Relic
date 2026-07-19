@@ -40,12 +40,17 @@ a local console.
 Exit criteria: a user can create a project, record evidence, inspect it with provenance, and
 export and re-import a verifiable archive.
 
+## Delivered beyond the initial commitment
+
+- **Phase 2 — Manual web capture (delivered).** Controlled Chromium runtime, page capture (DOM,
+  accessibility tree, screenshot, network, console) as redacted evidence, policy-checked
+  navigation, and an inspectable observation sequence. `relic capture` and a console Workflow view.
+- **Phase 3 — Behaviour graph (delivered).** Screens, controls, and transitions derived from the
+  append-only observation log, each with provenance, capture count, and observed/confirmed status.
+  A `/api/graph` endpoint and a console Behaviour graph view.
+
 ## Recorded, not scheduled
 
-- **Phase 2 — Manual web capture.** Browser runtime, manual demonstration capture, DOM and
-  accessibility snapshots, screenshots, network capture with redaction, state-transition
-  extraction, session replay, the investigation console.
-- **Phase 3 — Behaviour graph.** Graph construction, query API, coverage, history, staleness.
 - **Phase 4 — Hypotheses and experiments.** Hypothesis model, experiment specification, policy
   checking (consuming the Phase-1 evaluator), the bounded runner, contradiction handling,
   confidence basis, human confirmation.

@@ -7,10 +7,30 @@ pre-1.0, minor versions may include breaking changes.
 
 ## [Unreleased]
 
-First working build: the engineering foundation (Phase 0) and the evidence
-foundation (Phase 1).
+The engineering foundation (Phase 0), the evidence foundation (Phase 1), manual
+web capture (Phase 2), and the behaviour graph (Phase 3).
 
 ### Added
+
+- **Local daemon (`@relic/daemon`).** A read-only Hono API over a project, bound
+  to loopback and guarded by a per-project token, with a strict content-security
+  policy. Evidence bytes are served as plain text so captured content never
+  executes on Relic's origin.
+- **Investigation console (`@relic/console`).** A React console served by the
+  daemon: overview, behaviour graph, workflow, evidence browser with provenance
+  and redaction highlighting, event timeline, and policy. Forensic design
+  direction, light and dark.
+- **Browser runtime (`@relic/browser-runtime`).** Controlled Chromium capture in
+  an isolated context. Captures DOM, accessibility tree, screenshot, network
+  exchanges, and console as redacted evidence; checks the exploration policy
+  before every navigation; records an inspectable observation sequence.
+  Exposed as `relic capture --target <id> --url <url...>`.
+- **Behaviour graph (`@relic/behaviour-graph`).** Derives screens, controls, and
+  transitions from the append-only observation log. Every node and edge carries
+  its provenance, capture count, and observed-vs-confirmed status. The graph is a
+  pure function of immutable observations.
+
+### Added (earlier in this cycle)
 
 - **Monorepo and toolchain.** pnpm workspaces with strict TypeScript (ESM).
   Node >=22 required, Node 24 recommended for a flagless `node:sqlite`.
@@ -39,6 +59,5 @@ foundation (Phase 1).
 
 ### Notes
 
-- A local daemon and web console are in progress and not part of this release.
-- Later phases (capture, behaviour graph, experiments, inference, artifact
-  generation, Ghost API) are not built yet.
+- Later phases (hypotheses and experiments, inference, artifact generation,
+  Ghost API, autonomous exploration, API archaeology) are not built yet.
