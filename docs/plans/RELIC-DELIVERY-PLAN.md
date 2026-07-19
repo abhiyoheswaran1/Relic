@@ -1,0 +1,68 @@
+# Relic — Delivery Plan
+
+This plan sequences the whole product but commits only to Phase 0 and Phase 1. Later phases are
+recorded so today's boundaries make sense, not scheduled.
+
+## Committed now
+
+### Phase 0 — Engineering operating system
+
+Deliver a repository that a fresh clone can install, validate, and run, with the Baseframe
+workflow dogfooded from the first task.
+
+- pnpm monorepo, strict TypeScript, shared tooling (ESLint, Prettier, Vitest).
+- CI that runs the full verification set.
+- Baseframe tools installed and wired: ProjScan, AgentLoopKit, AgentFlight, VerisKit.
+- `scripts/baseframe-sync.ts` and `npm run baseframe:sync`.
+- Dependency-update automation that proposes Baseframe updates through pull requests without
+  bypassing verification.
+- Impeccable initialised with a real `PRODUCT.md` and design direction.
+- Stop Slop in the prose loop.
+- Security baseline documents.
+- `docs/engineering/BASEFRAME-WORKFLOW.md` and `docs/engineering/TOOLCHAIN-RESOLUTION.md`.
+
+Exit criteria: fresh clone installs, validates, and runs; Baseframe tools work; verification
+returns an honest verdict; documentation explains the workflow.
+
+### Phase 1 — Evidence foundation
+
+Deliver the ability to create a project, record evidence, and verify its integrity, with a CLI and
+a local console.
+
+- Domain model and migration runner.
+- Project creation, authorisation declaration, exploration policy.
+- Immutable content-addressed evidence storage with redaction.
+- Normalised event model.
+- Deterministic export/import with tamper-evidence.
+- The `relic` CLI.
+- The local daemon and web console evidence viewer.
+
+Exit criteria: a user can create a project, record evidence, inspect it with provenance, and
+export and re-import a verifiable archive.
+
+## Recorded, not scheduled
+
+- **Phase 2 — Manual web capture.** Browser runtime, manual demonstration capture, DOM and
+  accessibility snapshots, screenshots, network capture with redaction, state-transition
+  extraction, session replay, the investigation console.
+- **Phase 3 — Behaviour graph.** Graph construction, query API, coverage, history, staleness.
+- **Phase 4 — Hypotheses and experiments.** Hypothesis model, experiment specification, policy
+  checking (consuming the Phase-1 evaluator), the bounded runner, contradiction handling,
+  confidence basis, human confirmation.
+- **Phase 5 — Artifact generation.** Functional specification, Playwright regression tests,
+  evidence report, workflow diagrams, rule catalogue, provenance links.
+- **Phase 6 — Ghost API foundation.** Semantic operation model, recorder, schema inference,
+  browser-backed execution, outcome verification, SDK.
+- **Phase 7 — Autonomous bounded exploration.** Planner, budgeting, safe-action classification,
+  novel-state detection, coverage-guided exploration, human approval queue.
+- **Phase 8 — API archaeology.** API adapter, schema inference, candidate OpenAPI, contract tests,
+  mock generation.
+- **Phase 9 — Replacement scaffold research.** Behaviour-backed acceptance packs, candidate domain
+  model, replacement scaffold, differential verification.
+
+## Working method
+
+Each meaningful unit of work runs the Baseframe loop: ProjScan for repository state and risk,
+AgentLoopKit for the task contract, AgentFlight for the flight record, VerisKit for the verdict,
+and the ProjScan review gate before the work is called reviewable. Substantial prose passes Stop
+Slop. Substantial UI passes the appropriate Impeccable review.
