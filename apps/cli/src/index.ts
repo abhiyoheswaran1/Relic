@@ -1,0 +1,395 @@
+#!/usr/bin/env node
+import { readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { Command } from 'commander';
+import { RELIC_VERSION, ProjectStore, exportProject, importProject } from '@relic/storage';
+import { REQUIRED_ACKNOWLEDGEMENT, policyToYaml, applyPolicyYaml } from '@relic/policy';
+import { emit, fail, table, type OutputOptions } from './render.js';
+import { openProject, resolveProjectDir } from './context.js';
+
+const program = new Command();
+
+program
+  .name('relic')
+  .description('Relic reconstructs software from behaviour. Observe. Reconstruct. Preserve the evidence.')
+  .version(RELIC_VERSION, '-V, --version')
+  .option('-p, --project <dir>', 'project directory', '.')
+  .option('--json', 'emit machine-readable JSON', false);
+
+function out(): OutputOptions {
+  return { json: Boolean(program.opts().json) };
+}
+function projectDir(): string {
+  return resolveProjectDir(program.opts().project as string | undefined);
+}
+function withStore<T>(fn: (store: ProjectStore) => T): T {
+  const store = openProject(projectDir());
+  try {
+    return fn(store);
+  } finally {
+    store.close();
+  }
+}
+
+// ---- init ----
+program
+  .command('init')
+  .description('create a new Relic project in the project directory')
+  .requiredOption('--name <name>', 'project name')
+  .option('--description <text>', 'project description')
+  .action((opts: { name: string; description?: string }) => {
+    try {
+      const store = ProjectStore.create(projectDir(), {
+        name: opts.name,
+        ...(opts.description !== undefined ? { description: opts.description } : {}),
+      });
+      const project = store.getProject();
+      store.close();
+      emit(out(), { ok: true, project }, (d) => `Created project ${d.project.name} (${d.project.id})\nDirectory: ${projectDir()}`);
+    } catch (error) {
+      fail(out(), error);
+    }
+  });
+
+// ---- auth declare ----
+program
+  .command('auth')
+  .description('declare authorisation to analyse a target')
+  .command('declare')
+  .requiredOption('--target-name <name>', 'name of the authorised target')
+  .requiredOption('--owner <owner>', 'who owns the target system')
+  .requiredOption('--authorised-by <who>', 'who authorised this analysis')
+  .requiredOption('--environment <env>', 'local | staging | production | other')
+  .option('--scope-notes <text>', 'notes on the scope of authorisation')
+  .option(
+    '--acknowledge',
+    'affirm that you own or are authorised to analyse this system (required)',
+    false,
+  )
+  .action((opts: { targetName: string; owner: string; authorisedBy: string; environment: string; scopeNotes?: string; acknowledge: boolean }) => {
+    try {
+      if (!opts.acknowledge) {
+        fail(out(), new Error(`Pass --acknowledge to affirm: "${REQUIRED_ACKNOWLEDGEMENT}"`));
+      }
+      const declaration = withStore((store) =>
+        store.declareAuthorisation({
+          targetName: opts.targetName,
+          owner: opts.owner,
+          authorisedBy: opts.authorisedBy,
+          environment: opts.environment as 'local' | 'staging' | 'production' | 'other',
+          acknowledgement: REQUIRED_ACKNOWLEDGEMENT,
+          ...(opts.scopeNotes !== undefined ? { scopeNotes: opts.scopeNotes } : {}),
+        }),
+      );
+      emit(out(), { ok: true, declaration }, (d) => `Authorisation declared for "${d.declaration.targetName}" by ${d.declaration.authorisedBy}`);
+    } catch (error) {
+      fail(out(), error);
+    }
+  });
+
+// ---- target add ----
+const target = program.command('target').description('manage the authorised target');
+target
+  .command('add')
+  .requiredOption('--name <name>', 'target name')
+  .requiredOption('--kind <kind>', 'web-app | http-api | imported-bundle')
+  .requiredOption('--environment <env>', 'local | staging | production | other')
+  .option('--base-url <url>', 'base URL for web-app or http-api targets')
+  .option('--description <text>', 'target description')
+  .action((opts: { name: string; kind: string; environment: string; baseUrl?: string; description?: string }) => {
+    try {
+      const added = withStore((store) =>
+        store.addTarget({
+          name: opts.name,
+          kind: opts.kind as 'web-app' | 'http-api' | 'imported-bundle',
+          environment: opts.environment as 'local' | 'staging' | 'production' | 'other',
+          ...(opts.baseUrl !== undefined ? { baseUrl: opts.baseUrl } : {}),
+          ...(opts.description !== undefined ? { description: opts.description } : {}),
+        }),
+      );
+      emit(out(), { ok: true, target: added }, (d) => `Added ${d.target.kind} target "${d.target.name}" (${d.target.id})`);
+    } catch (error) {
+      fail(out(), error);
+    }
+  });
+target
+  .command('list')
+  .action(() => {
+    try {
+      const targets = withStore((store) => store.listTargets());
+      emit(out(), { ok: true, targets }, (d) =>
+        d.targets.length === 0
+          ? 'No targets yet.'
+          : table([['ID', 'NAME', 'KIND', 'ENV'], ...d.targets.map((t) => [t.id, t.name, t.kind, t.environment])]),
+      );
+    } catch (error) {
+      fail(out(), error);
+    }
+  });
+
+// ---- policy ----
+const policy = program.command('policy').description('view and edit the exploration policy');
+policy
+  .command('show')
+  .action(() => {
+    try {
+      const value = withStore((store) => store.getPolicy());
+      emit(out(), value, () => policyToYaml(value));
+    } catch (error) {
+      fail(out(), error);
+    }
+  });
+policy
+  .command('set')
+  .description('apply an edited policy document from a YAML file')
+  .requiredOption('--file <path>', 'path to an edited policy YAML file')
+  .action((opts: { file: string }) => {
+    try {
+      const updated = withStore((store) => {
+        const current = store.getPolicy();
+        const next = applyPolicyYaml(current, readFileSync(opts.file, 'utf-8'), new Date().toISOString());
+        return store.updatePolicy(next);
+      });
+      emit(out(), { ok: true, policy: updated }, () => `Policy updated (mode: ${updated.mode}).`);
+    } catch (error) {
+      fail(out(), error);
+    }
+  });
+
+// ---- session ----
+const session = program.command('session').description('manage demonstration sessions');
+session
+  .command('start')
+  .requiredOption('--target <id>', 'target id')
+  .requiredOption('--actor <name>', 'who is demonstrating')
+  .option('--kind <kind>', 'manual-demonstration | import | exploration', 'manual-demonstration')
+  .option('--note <text>', 'session note')
+  .action((opts: { target: string; actor: string; kind: string; note?: string }) => {
+    try {
+      const started = withStore((store) =>
+        store.startSession({
+          targetId: opts.target,
+          actor: opts.actor,
+          kind: opts.kind as 'manual-demonstration' | 'import' | 'exploration',
+          ...(opts.note !== undefined ? { note: opts.note } : {}),
+        }),
+      );
+      emit(out(), { ok: true, session: started }, (d) => `Session ${d.session.id} started.`);
+    } catch (error) {
+      fail(out(), error);
+    }
+  });
+session
+  .command('close')
+  .argument('<id>', 'session id')
+  .action((id: string) => {
+    try {
+      const closed = withStore((store) => store.closeSession(id));
+      emit(out(), { ok: true, session: closed }, (d) => `Session ${d.session.id} closed.`);
+    } catch (error) {
+      fail(out(), error);
+    }
+  });
+
+// ---- evidence ----
+const evidence = program.command('evidence').description('record and inspect evidence');
+evidence
+  .command('record')
+  .requiredOption('--kind <kind>', 'evidence kind, e.g. http-exchange, dom-snapshot, note')
+  .requiredOption('--media-type <type>', 'IANA media type of the content')
+  .option('--file <path>', 'read content from a file')
+  .option('--text <text>', 'inline text content')
+  .option('--session <id>', 'session this evidence belongs to')
+  .option('--source <text>', 'source label, e.g. a URL or step')
+  .action((opts: { kind: string; mediaType: string; file?: string; text?: string; session?: string; source?: string }) => {
+    try {
+      if (!opts.file && opts.text === undefined) fail(out(), new Error('Provide --file or --text'));
+      const content: Uint8Array | string = opts.file ? new Uint8Array(readFileSync(opts.file)) : opts.text!;
+      const result = withStore((store) =>
+        store.recordEvidence({
+          kind: opts.kind as never,
+          mediaType: opts.mediaType,
+          content,
+          ...(opts.session !== undefined ? { sessionId: opts.session } : {}),
+          ...(opts.source !== undefined ? { source: opts.source } : {}),
+        }),
+      );
+      emit(out(), { ok: true, ...result }, (d) => {
+        const redactions = d.evidence.redaction.reduce((n, f) => n + f.count, 0);
+        return `Recorded evidence ${d.evidence.id}\n  hash: ${d.evidence.contentHash}\n  redactions: ${redactions}${d.alreadyExisted ? '\n  (identical bytes already stored)' : ''}`;
+      });
+    } catch (error) {
+      fail(out(), error);
+    }
+  });
+evidence
+  .command('list')
+  .action(() => {
+    try {
+      const items = withStore((store) => store.listEvidence());
+      emit(out(), { ok: true, evidence: items }, (d) =>
+        d.evidence.length === 0
+          ? 'No evidence yet.'
+          : table([
+              ['ID', 'KIND', 'MEDIA', 'REDACTIONS', 'HASH'],
+              ...d.evidence.map((e) => [
+                e.id,
+                e.kind,
+                e.mediaType,
+                String(e.redaction.reduce((n, f) => n + f.count, 0)),
+                `${e.contentHash.slice(0, 12)}…`,
+              ]),
+            ]),
+      );
+    } catch (error) {
+      fail(out(), error);
+    }
+  });
+evidence
+  .command('verify')
+  .description('verify evidence integrity against stored hashes')
+  .argument('[id]', 'a specific evidence id; omit to verify all')
+  .action((id: string | undefined) => {
+    try {
+      const report = withStore((store) => {
+        const ids = id ? [id] : store.listEvidence().map((e) => e.id);
+        const results = ids.map((eid) => store.verifyEvidence(eid));
+        return { checked: results.length, failed: results.filter((r) => !r.ok), results };
+      });
+      const ok = report.failed.length === 0;
+      emit({ json: out().json }, { ok, ...report }, (d) =>
+        d.ok ? `Verified ${d.checked} evidence object(s): all intact.` : `FAILED: ${d.failed.length}/${d.checked} evidence object(s) failed integrity.`,
+      );
+      if (!ok) process.exit(1);
+    } catch (error) {
+      fail(out(), error);
+    }
+  });
+
+// ---- event list ----
+program
+  .command('event')
+  .description('inspect the project event history')
+  .command('list')
+  .action(() => {
+    try {
+      const events = withStore((store) => store.listEvents());
+      emit(out(), { ok: true, events }, (d) =>
+        d.events.length === 0
+          ? 'No events yet.'
+          : table([['TIME', 'TYPE', 'ACTOR'], ...d.events.map((e) => [e.timestamp, e.type, e.actor])]),
+      );
+    } catch (error) {
+      fail(out(), error);
+    }
+  });
+
+// ---- export / import ----
+program
+  .command('export')
+  .description('export the project as a portable, tamper-evident archive')
+  .requiredOption('--out <file>', 'output path for the export bundle (.json)')
+  .action((opts: { out: string }) => {
+    try {
+      const bundle = withStore((store) => exportProject(store));
+      writeFileSync(opts.out, `${JSON.stringify(bundle)}\n`);
+      emit(out(), { ok: true, out: opts.out, manifestHash: bundle.manifestHash, evidence: bundle.evidence.length }, (d) =>
+        `Exported to ${d.out}\n  manifest: ${d.manifestHash}\n  evidence objects: ${d.evidence}`,
+      );
+    } catch (error) {
+      fail(out(), error);
+    }
+  });
+
+program
+  .command('import')
+  .description('import a project from an export bundle, verifying integrity')
+  .argument('<file>', 'path to an export bundle (.json)')
+  .requiredOption('--out <dir>', 'target directory for the imported project')
+  .action((file: string, opts: { out: string }) => {
+    try {
+      const bundle = JSON.parse(readFileSync(file, 'utf-8'));
+      const store = importProject(bundle, opts.out);
+      const project = store.getProject();
+      store.close();
+      emit(out(), { ok: true, project, out: opts.out }, (d) => `Imported project ${d.project.name} into ${d.out} (integrity verified).`);
+    } catch (error) {
+      fail(out(), error);
+    }
+  });
+
+// ---- verify ----
+program
+  .command('verify')
+  .description('verify the integrity of all evidence in the project')
+  .action(() => {
+    try {
+      const report = withStore((store) => {
+        const results = store.listEvidence().map((e) => store.verifyEvidence(e.id));
+        return {
+          evidenceChecked: results.length,
+          evidenceFailed: results.filter((r) => !r.ok).length,
+          projectHash: store.projectContentHash(),
+        };
+      });
+      const ok = report.evidenceFailed === 0;
+      emit(out(), { ok, ...report }, (d) =>
+        `${d.ok ? 'OK' : 'FAILED'}: ${d.evidenceChecked - d.evidenceFailed}/${d.evidenceChecked} evidence intact\nproject hash: ${d.projectHash}`,
+      );
+      if (!ok) process.exit(1);
+    } catch (error) {
+      fail(out(), error);
+    }
+  });
+
+// ---- doctor ----
+program
+  .command('doctor')
+  .description('report the environment and project status')
+  .action(() => {
+    let sqliteOk = false;
+    try {
+      const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite') as {
+        DatabaseSync: new (path: string) => { close(): void };
+      };
+      new DatabaseSync(':memory:').close();
+      sqliteOk = true;
+    } catch {
+      sqliteOk = false;
+    }
+    let project:
+      | { name: string; targets: number; evidence: number; events: number; authorised: boolean }
+      | null = null;
+    try {
+      project = withStore((store) => ({
+        name: store.getProject().name,
+        targets: store.listTargets().length,
+        evidence: store.listEvidence().length,
+        events: store.listEvents().length,
+        authorised: Boolean(store.getAuthorisation()),
+      }));
+    } catch {
+      project = null;
+    }
+    const info = {
+      ok: true,
+      relicVersion: RELIC_VERSION,
+      node: process.version,
+      nodeSqlite: sqliteOk,
+      projectDir: projectDir(),
+      project,
+    };
+    emit(out(), info, (d) =>
+      [
+        `Relic ${d.relicVersion}`,
+        `Node ${d.node}`,
+        `node:sqlite: ${d.nodeSqlite ? 'available' : 'unavailable'}`,
+        `Project dir: ${d.projectDir}`,
+        d.project
+          ? `Project: ${d.project.name} — ${d.project.targets} target(s), ${d.project.evidence} evidence, ${d.project.events} events, authorised: ${d.project.authorised}`
+          : 'Project: none here (run "relic init")',
+      ].join('\n'),
+    );
+  });
+
+program.parseAsync(process.argv).catch((error) => fail({ json: Boolean(program.opts().json) }, error));
