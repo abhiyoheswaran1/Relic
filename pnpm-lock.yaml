@@ -152,21 +152,12 @@ importers:
       '@relic/evidence-store':
         specifier: workspace:*
         version: link:../evidence-store
+      '@relic/policy':
+        specifier: workspace:*
+        version: link:../policy
       zod:
         specifier: ^3.24.1
         version: 3.25.76
-
-  packages/test-fixtures:
-    dependencies:
-      '@relic/core':
-        specifier: workspace:*
-        version: link:../core
-      '@relic/domain':
-        specifier: workspace:*
-        version: link:../domain
-      '@relic/events':
-        specifier: workspace:*
-        version: link:../events
 
 packages:
 

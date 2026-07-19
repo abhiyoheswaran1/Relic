@@ -13,7 +13,6 @@ export default defineConfig({
       '@relic/evidence-store': src('evidence-store'),
       '@relic/policy': src('policy'),
       '@relic/storage': src('storage'),
-      '@relic/test-fixtures': src('test-fixtures'),
     },
   },
   // node:sqlite is a recent Node builtin that Vite's resolver does not yet know;

@@ -18,6 +18,7 @@ playwright-report/
 .agentloop/runs/
 .veris/cache/
 .projscan/cache/
+baseframe-sync-report.json
 
 # Local project data and scratch
 *.local

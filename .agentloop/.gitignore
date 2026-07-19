@@ -1,0 +1,6 @@
+# AgentLoopKit per-machine state — the CLI regenerates these; safe to ignore.
+# Durable evidence stays tracked: tasks/, reports/, handoffs/, policies/,
+# loops/*.md, manifest.json. See .agentloop/README.md for the full split.
+state.json
+loops/*/
+runs/

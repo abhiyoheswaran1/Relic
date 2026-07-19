@@ -1,0 +1,30 @@
+{
+  "$comment": "Baseframe Labs developer tools this repository dogfoods. baseframe:sync compares these against the npm registry. Versions are never hardcoded here; they live in package.json and are resolved at sync time.",
+  "packages": [
+    {
+      "name": "projscan",
+      "tool": "ProjScan",
+      "repo": "https://github.com/abhiyoheswaran1/projscan",
+      "releases": "https://github.com/abhiyoheswaran1/projscan/releases"
+    },
+    {
+      "name": "agentloopkit",
+      "tool": "AgentLoopKit",
+      "repo": "https://github.com/abhiyoheswaran1/AgentLoopKit",
+      "releases": "https://github.com/abhiyoheswaran1/AgentLoopKit/releases"
+    },
+    {
+      "name": "agentflight",
+      "tool": "AgentFlight",
+      "repo": "https://github.com/abhiyoheswaran1/AgentFlight",
+      "releases": "https://github.com/abhiyoheswaran1/AgentFlight/releases"
+    },
+    {
+      "name": "veriskit",
+      "tool": "VerisKit",
+      "repo": "https://github.com/abhiyoheswaran1/veris",
+      "releases": "https://github.com/abhiyoheswaran1/veris/releases"
+    }
+  ],
+  "excluded": [{ "name": "tokentrace", "tool": "TokenTrace", "reason": "excluded from this build by project instruction" }]
+}
