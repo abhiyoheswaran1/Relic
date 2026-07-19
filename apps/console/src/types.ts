@@ -17,6 +17,15 @@ export interface EvidenceObject {
   capturedAt: string;
 }
 
+export interface Observation {
+  id: string;
+  sessionId: string;
+  kind: string;
+  summary: string;
+  evidenceRefs: string[];
+  observedAt: string;
+}
+
 export interface RelicEvent {
   id: string;
   type: string;

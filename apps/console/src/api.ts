@@ -43,6 +43,7 @@ async function request<T>(path: string): Promise<T> {
 export const api = {
   overview: () => request<import('./types.js').Overview>('/api/overview'),
   evidence: () => request<import('./types.js').EvidenceObject[]>('/api/evidence'),
+  observations: () => request<import('./types.js').Observation[]>('/api/observations'),
   events: () => request<import('./types.js').RelicEvent[]>('/api/events'),
   verify: () => request<import('./types.js').VerifyReport>('/api/verify'),
   async evidenceContent(id: string): Promise<{ text: string; mediaType: string }> {

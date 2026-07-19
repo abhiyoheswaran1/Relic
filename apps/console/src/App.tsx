@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, ApiError, getToken, setToken } from './api.js';
-import type { EvidenceObject, Overview, RelicEvent, VerifyReport } from './types.js';
+import type { EvidenceObject, Observation, Overview, RelicEvent, VerifyReport } from './types.js';
 
-type View = 'overview' | 'evidence' | 'events' | 'policy';
+type View = 'overview' | 'workflow' | 'evidence' | 'events' | 'policy';
 
 export function App() {
   const [token, setTok] = useState<string | null>(getToken());
@@ -43,6 +43,12 @@ export function App() {
         <nav className="nav">
           <NavItem label="Overview" active={view === 'overview'} onClick={() => setView('overview')} />
           <NavItem
+            label="Workflow"
+            count={overview?.counts.observations}
+            active={view === 'workflow'}
+            onClick={() => setView('workflow')}
+          />
+          <NavItem
             label="Evidence"
             count={overview?.counts.evidence}
             active={view === 'evidence'}
@@ -72,6 +78,7 @@ export function App() {
           </div>
         )}
         {view === 'overview' && overview && <OverviewView overview={overview} onReload={loadOverview} />}
+        {view === 'workflow' && <WorkflowView />}
         {view === 'evidence' && <EvidenceView />}
         {view === 'events' && <EventsView />}
         {view === 'policy' && overview && <PolicyView overview={overview} />}
@@ -186,6 +193,55 @@ function Stat(props: { n: number; k: string }) {
       <div className="n">{props.n}</div>
       <div className="k">{props.k}</div>
     </div>
+  );
+}
+
+function WorkflowView() {
+  const [observations, setObservations] = useState<Observation[] | null>(null);
+  useEffect(() => {
+    api.observations().then(setObservations);
+  }, []);
+  if (!observations) return <Loading />;
+  if (observations.length === 0)
+    return (
+      <>
+        <div className="view-head">
+          <h2>Workflow</h2>
+          <p>Captured pages and the transitions between them appear here as a demonstrated sequence.</p>
+        </div>
+        <Empty message="No captures yet. Run: relic capture --target <id> --url <url>" />
+      </>
+    );
+  return (
+    <>
+      <div className="view-head">
+        <h2>Workflow</h2>
+        <p>A demonstrated sequence, reconstructed from observations. Each captured page links to its evidence.</p>
+      </div>
+      <div className="panel">
+        <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+          {observations.map((o) => (
+            <div
+              key={o.id}
+              style={{
+                display: 'flex',
+                gap: '0.75rem',
+                alignItems: 'baseline',
+                padding: '0.5rem 0',
+                borderBottom: '1px solid var(--border)',
+              }}
+            >
+              <span className={`badge ${o.kind === 'navigation' ? 'neutral' : 'verified'} plain`}>{o.kind}</span>
+              <span style={{ flex: 1 }}>{o.summary}</span>
+              {o.evidenceRefs.length > 0 && (
+                <span className="mono dim">{o.evidenceRefs.length} evidence</span>
+              )}
+              <span className="mono dim">{o.observedAt.slice(11, 19)}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </>
   );
 }
 

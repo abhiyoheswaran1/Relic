@@ -10,7 +10,8 @@
       "@relic/events": ["packages/events/src/index.ts"],
       "@relic/evidence-store": ["packages/evidence-store/src/index.ts"],
       "@relic/policy": ["packages/policy/src/index.ts"],
-      "@relic/storage": ["packages/storage/src/index.ts"]
+      "@relic/storage": ["packages/storage/src/index.ts"],
+      "@relic/browser-runtime": ["packages/browser-runtime/src/index.ts"]
     }
   },
   "include": ["packages/*/src", "apps/cli/src", "apps/daemon/src", "scripts"],

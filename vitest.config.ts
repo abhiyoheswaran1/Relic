@@ -13,17 +13,18 @@ export default defineConfig({
       '@relic/evidence-store': src('evidence-store'),
       '@relic/policy': src('policy'),
       '@relic/storage': src('storage'),
+      '@relic/browser-runtime': src('browser-runtime'),
     },
   },
   // node:sqlite is a recent Node builtin that Vite's resolver does not yet know;
   // keep it external so Node loads it directly.
   ssr: {
-    external: ['node:sqlite'],
+    external: ['node:sqlite', 'playwright'],
   },
   test: {
     server: {
       deps: {
-        external: ['node:sqlite'],
+        external: ['node:sqlite', 'playwright'],
       },
     },
     globals: false,

@@ -10,6 +10,7 @@
     "build": "tsup src/index.ts --format esm --clean --sourcemap"
   },
   "dependencies": {
+    "@relic/browser-runtime": "workspace:*",
     "@relic/core": "workspace:*",
     "@relic/domain": "workspace:*",
     "@relic/events": "workspace:*",

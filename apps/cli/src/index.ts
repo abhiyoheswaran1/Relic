@@ -334,6 +334,47 @@ program
     }
   });
 
+// ---- capture (Phase 2: manual web capture) ----
+program
+  .command('capture')
+  .description('open an authorised web target and capture pages as evidence')
+  .requiredOption('--target <id>', 'target id to capture')
+  .requiredOption('--url <url...>', 'one or more URLs to capture in sequence')
+  .option('--actor <name>', 'who is demonstrating', 'user')
+  .option('--headed', 'run the browser with a visible window', false)
+  .action(async (opts: { target: string; url: string[]; actor: string; headed: boolean }) => {
+    const store = openProject(projectDir());
+    try {
+      const { WebCaptureRunner, chromiumAvailable } = await import('@relic/browser-runtime');
+      if (!chromiumAvailable()) {
+        fail(out(), new Error('Chromium is not installed. Run "npx playwright install chromium".'));
+      }
+      const runner = await WebCaptureRunner.start(store, {
+        targetId: opts.target,
+        actor: opts.actor,
+        headed: opts.headed,
+      });
+      try {
+        const results = await runner.captureSequence(opts.url);
+        emit(out(), { ok: true, session: runner.sessionIdentifier, results }, (d) =>
+          [
+            `Captured ${d.results.length} page(s) in session ${d.session}:`,
+            ...d.results.map((r) => {
+              const redactions = r.artifacts.reduce((n, a) => n + a.redactions, 0);
+              return `  ${r.title || '(untitled)'} — ${r.artifacts.length} artifacts, ${redactions} redactions\n    ${r.url}`;
+            }),
+          ].join('\n'),
+        );
+      } finally {
+        await runner.close();
+      }
+    } catch (error) {
+      fail(out(), error);
+    } finally {
+      store.close();
+    }
+  });
+
 // ---- export / import ----
 program
   .command('export')

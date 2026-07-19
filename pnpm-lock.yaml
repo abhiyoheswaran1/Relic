@@ -59,6 +59,9 @@ importers:
 
   apps/cli:
     dependencies:
+      '@relic/browser-runtime':
+        specifier: workspace:*
+        version: link:../../packages/browser-runtime
       '@relic/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -129,6 +132,24 @@ importers:
       hono:
         specifier: ^4.6.15
         version: 4.12.30
+
+  packages/browser-runtime:
+    dependencies:
+      '@relic/core':
+        specifier: workspace:*
+        version: link:../core
+      '@relic/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@relic/policy':
+        specifier: workspace:*
+        version: link:../policy
+      '@relic/storage':
+        specifier: workspace:*
+        version: link:../storage
+      playwright:
+        specifier: ^1.61.0
+        version: 1.61.1
 
   packages/core:
     dependencies:
