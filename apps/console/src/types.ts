@@ -115,6 +115,29 @@ export interface BehaviourGraph {
   };
 }
 
+export interface Inference {
+  id: string;
+  claim: string;
+  type: string;
+  status: string;
+  confidence: {
+    level: 'low' | 'medium' | 'high';
+    score: number;
+    basis: {
+      successfulReproductions: number;
+      distinctInputs: number;
+      contradictions: number;
+      humanConfirmed: boolean;
+    };
+  };
+  supportingEvidence: string[];
+  contradictingEvidence: string[];
+  alternativeExplanations: string[];
+  experimentCount: number;
+  humanConfirmed: boolean;
+  safeToGenerate: boolean;
+}
+
 export interface VerifyReport {
   ok: boolean;
   checked: number;

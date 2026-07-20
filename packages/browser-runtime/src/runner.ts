@@ -144,11 +144,15 @@ export class WebCaptureRunner {
   async capture(url: string): Promise<CaptureResult> {
     const decision = decide(this.policy, { type: 'navigate', external: this.isExternal(url) });
     if (decision.effect !== 'allow') {
-      throw new RelicError('POLICY_DENIED', `Navigation to ${url} is not permitted: ${decision.reason}`, {
-        url,
-        ruleId: decision.ruleId,
-        effect: decision.effect,
-      });
+      throw new RelicError(
+        'POLICY_DENIED',
+        `Navigation to ${url} is not permitted: ${decision.reason}`,
+        {
+          url,
+          ruleId: decision.ruleId,
+          effect: decision.effect,
+        },
+      );
     }
 
     this.net = [];
@@ -162,7 +166,11 @@ export class WebCaptureRunner {
     const screenshot = await this.page.screenshot({ type: 'png' });
 
     const artifacts: CapturedArtifact[] = [];
-    const record = (kind: EvidenceKind, mediaType: string, content: Uint8Array | string): string => {
+    const record = (
+      kind: EvidenceKind,
+      mediaType: string,
+      content: Uint8Array | string,
+    ): string => {
       const { evidence } = this.store.recordEvidence({
         kind,
         mediaType,
@@ -180,7 +188,9 @@ export class WebCaptureRunner {
 
     const evidenceRefs: string[] = [];
     evidenceRefs.push(record('dom-snapshot', 'text/html', dom));
-    evidenceRefs.push(record('accessibility-tree', 'application/json', JSON.stringify(accessibility ?? null)));
+    evidenceRefs.push(
+      record('accessibility-tree', 'application/json', JSON.stringify(accessibility ?? null)),
+    );
     evidenceRefs.push(record('screenshot', 'image/png', new Uint8Array(screenshot)));
     if (this.net.length > 0) {
       evidenceRefs.push(record('http-exchange', 'application/json', JSON.stringify(this.net)));

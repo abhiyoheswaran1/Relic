@@ -45,6 +45,7 @@ export const api = {
   evidence: () => request<import('./types.js').EvidenceObject[]>('/api/evidence'),
   observations: () => request<import('./types.js').Observation[]>('/api/observations'),
   graph: () => request<import('./types.js').BehaviourGraph>('/api/graph'),
+  claims: () => request<import('./types.js').Inference[]>('/api/claims'),
   events: () => request<import('./types.js').RelicEvent[]>('/api/events'),
   verify: () => request<import('./types.js').VerifyReport>('/api/verify'),
   async evidenceContent(id: string): Promise<{ text: string; mediaType: string }> {

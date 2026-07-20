@@ -8,9 +8,30 @@ pre-1.0, minor versions may include breaking changes.
 ## [Unreleased]
 
 The engineering foundation (Phase 0), the evidence foundation (Phase 1), manual
-web capture (Phase 2), and the behaviour graph (Phase 3).
+web capture (Phase 2), the behaviour graph (Phase 3), and hypotheses and
+experiments (Phase 4).
 
 ### Added
+
+- **Experiment engine (`@relic/experiment-engine`).** Hypotheses, read-only
+  differential experiments, and evidence-backed inferences. A documented
+  confidence heuristic reports a level and a score, always shown with its basis
+  (reproductions, distinct inputs, contradictions, human confirmation); a single
+  observation is never rated high, and any unresolved contradiction caps the
+  level. Confidence strengthens across repeated runs. Human confirmation lifts a
+  claim and is preserved across later runs. Only clean, confirmed or
+  high-confidence claims are marked safe to generate. Experiments are read-only
+  in this build: they vary a URL parameter and observe; mutating or destructive
+  experiments are refused before any capture.
+- **Read-only browser probe (`@relic/browser-runtime`).** A differential probe
+  that applies a variation at the query-parameter level and projects a signal
+  from the resulting page, capturing it as evidence.
+- **CLI.** `relic hypothesis add/list`, `relic experiment run`, `relic claims
+  list/show/confirm`.
+- **Console.** A Claims view showing each inference with its confidence level and
+  the basis broken out, its status, and its alternative explanations.
+
+### Added (earlier in this cycle)
 
 - **Local daemon (`@relic/daemon`).** A read-only Hono API over a project, bound
   to loopback and guarded by a per-project token, with a strict content-security

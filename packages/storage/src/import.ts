@@ -119,6 +119,33 @@ export function importProject(
       'INSERT INTO evidence (id, project_id, content_hash, schema_version, data) VALUES (?, ?, ?, ?, ?)',
     ).run(e.id, e.projectId, e.contentHash, e.schemaVersion, canonicalJson(e));
   }
+  for (const h of bundle.hypotheses) {
+    db.prepare(
+      'INSERT INTO hypotheses (id, project_id, schema_version, data) VALUES (?, ?, ?, ?)',
+    ).run(h.id, h.projectId, h.schemaVersion, canonicalJson(h));
+  }
+  for (const ex of bundle.experiments) {
+    db.prepare(
+      'INSERT INTO experiments (id, project_id, hypothesis_id, schema_version, data) VALUES (?, ?, ?, ?, ?)',
+    ).run(ex.id, ex.projectId, ex.hypothesisId, ex.schemaVersion, canonicalJson(ex));
+  }
+  for (const run of bundle.experimentRuns) {
+    db.prepare(
+      'INSERT INTO experiment_runs (id, project_id, experiment_id, schema_version, ran_at, data) VALUES (?, ?, ?, ?, ?, ?)',
+    ).run(
+      run.id,
+      run.projectId,
+      run.experimentId,
+      run.schemaVersion,
+      run.ranAt,
+      canonicalJson(run),
+    );
+  }
+  for (const inf of bundle.inferences) {
+    db.prepare(
+      'INSERT INTO inferences (id, project_id, schema_version, data) VALUES (?, ?, ?, ?)',
+    ).run(inf.id, inf.projectId, inf.schemaVersion, canonicalJson(inf));
+  }
   for (const ev of bundle.events) {
     db.prepare(
       'INSERT INTO events (id, project_id, schema_version, timestamp, data) VALUES (?, ?, ?, ?, ?)',

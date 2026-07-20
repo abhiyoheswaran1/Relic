@@ -22,6 +22,10 @@ import {
   SESSION_SCHEMA_VERSION,
   OBSERVATION_SCHEMA_VERSION,
   EVIDENCE_SCHEMA_VERSION,
+  hypothesisSchema,
+  experimentSchema,
+  experimentRunSchema,
+  inferenceSchema,
   type ArchaeologyProject,
   type Target,
   type TargetKind,
@@ -31,6 +35,10 @@ import {
   type Observation,
   type EvidenceObject,
   type EvidenceKind,
+  type Hypothesis,
+  type Experiment,
+  type ExperimentRun,
+  type Inference,
 } from '@relic/domain';
 import {
   authorisationDeclarationSchema,
@@ -553,6 +561,156 @@ export class ProjectStore {
     return rows.map((r) => observationSchema.parse(migrateRow('observation', r)));
   }
 
+  // ---- hypotheses (Phase 4) ----
+
+  saveHypothesis(hypothesis: Hypothesis): Hypothesis {
+    const validated = hypothesisSchema.parse(hypothesis);
+    const exists = this.db
+      .prepare('SELECT id FROM hypotheses WHERE id = ?')
+      .get(validated.id) as unknown as { id: string } | undefined;
+    if (exists) {
+      this.update('hypotheses', validated.id, validated.schemaVersion, validated);
+    } else {
+      this.insert('hypotheses', validated.id, validated.schemaVersion, validated, {
+        project_id: validated.projectId,
+      });
+      this.emit('hypothesis.created', {
+        projectId: validated.projectId,
+        actor: 'user',
+        payload: { question: validated.question },
+      });
+    }
+    return validated;
+  }
+
+  getHypothesis(id: string): Hypothesis {
+    const row = this.db
+      .prepare('SELECT schema_version, data FROM hypotheses WHERE id = ?')
+      .get(id) as unknown as Row | undefined;
+    if (!row) throw new RelicError('NOT_FOUND', 'Hypothesis not found', { id });
+    return hypothesisSchema.parse(migrateRow('hypothesis', row));
+  }
+
+  listHypotheses(): Hypothesis[] {
+    const rows = this.db
+      .prepare('SELECT schema_version, data FROM hypotheses ORDER BY id')
+      .all() as unknown as Row[];
+    return rows.map((r) => hypothesisSchema.parse(migrateRow('hypothesis', r)));
+  }
+
+  // ---- experiments (Phase 4) ----
+
+  saveExperiment(experiment: Experiment): Experiment {
+    const validated = experimentSchema.parse(experiment);
+    this.getHypothesis(validated.hypothesisId); // ensure the hypothesis exists
+    this.insert('experiments', validated.id, validated.schemaVersion, validated, {
+      project_id: validated.projectId,
+      hypothesis_id: validated.hypothesisId,
+    });
+    this.emit('experiment.created', {
+      projectId: validated.projectId,
+      actor: 'user',
+      payload: { question: validated.question, safety: validated.safety },
+    });
+    return validated;
+  }
+
+  getExperiment(id: string): Experiment {
+    const row = this.db
+      .prepare('SELECT schema_version, data FROM experiments WHERE id = ?')
+      .get(id) as unknown as Row | undefined;
+    if (!row) throw new RelicError('NOT_FOUND', 'Experiment not found', { id });
+    return experimentSchema.parse(migrateRow('experiment', row));
+  }
+
+  listExperiments(): Experiment[] {
+    const rows = this.db
+      .prepare('SELECT schema_version, data FROM experiments ORDER BY id')
+      .all() as unknown as Row[];
+    return rows.map((r) => experimentSchema.parse(migrateRow('experiment', r)));
+  }
+
+  saveExperimentRun(run: ExperimentRun): ExperimentRun {
+    const validated = experimentRunSchema.parse(run);
+    this.insert('experiment_runs', validated.id, validated.schemaVersion, validated, {
+      project_id: validated.projectId,
+      experiment_id: validated.experimentId,
+      ran_at: validated.ranAt,
+    });
+    this.emit('experiment.completed', {
+      projectId: validated.projectId,
+      actor: 'system',
+      payload: {
+        experimentId: validated.experimentId,
+        differsAcrossVariations: validated.differsAcrossVariations,
+      },
+    });
+    return validated;
+  }
+
+  listExperimentRuns(experimentId?: string): ExperimentRun[] {
+    const rows = (experimentId
+      ? this.db
+          .prepare(
+            'SELECT schema_version, data FROM experiment_runs WHERE experiment_id = ? ORDER BY ran_at, id',
+          )
+          .all(experimentId)
+      : this.db
+          .prepare('SELECT schema_version, data FROM experiment_runs ORDER BY ran_at, id')
+          .all()) as unknown as Row[];
+    return rows.map((r) => experimentRunSchema.parse(migrateRow('experimentRun', r)));
+  }
+
+  // ---- inferences (Phase 4) ----
+
+  saveInference(inference: Inference): Inference {
+    const validated = inferenceSchema.parse(inference);
+    const exists = this.db
+      .prepare('SELECT id FROM inferences WHERE id = ?')
+      .get(validated.id) as unknown as { id: string } | undefined;
+    if (exists) {
+      this.update('inferences', validated.id, validated.schemaVersion, validated);
+      this.emit(validated.humanConfirmed ? 'inference.confirmed' : 'inference.updated', {
+        projectId: validated.projectId,
+        actor: validated.humanConfirmed ? 'user' : 'system',
+        payload: {
+          claim: validated.claim,
+          status: validated.status,
+          level: validated.confidence.level,
+        },
+      });
+    } else {
+      this.insert('inferences', validated.id, validated.schemaVersion, validated, {
+        project_id: validated.projectId,
+      });
+      this.emit('inference.updated', {
+        projectId: validated.projectId,
+        actor: 'system',
+        payload: {
+          claim: validated.claim,
+          status: validated.status,
+          level: validated.confidence.level,
+        },
+      });
+    }
+    return validated;
+  }
+
+  getInference(id: string): Inference {
+    const row = this.db
+      .prepare('SELECT schema_version, data FROM inferences WHERE id = ?')
+      .get(id) as unknown as Row | undefined;
+    if (!row) throw new RelicError('NOT_FOUND', 'Inference not found', { id });
+    return inferenceSchema.parse(migrateRow('inference', row));
+  }
+
+  listInferences(): Inference[] {
+    const rows = this.db
+      .prepare('SELECT schema_version, data FROM inferences ORDER BY id')
+      .all() as unknown as Row[];
+    return rows.map((r) => inferenceSchema.parse(migrateRow('inference', r)));
+  }
+
   /** A stable content hash over the whole project, for quick integrity comparison. */
   projectContentHash(): string {
     return hashCanonical({
@@ -563,6 +721,10 @@ export class ProjectStore {
       sessions: this.listSessions(),
       observations: this.listObservations(),
       evidence: this.listEvidence(),
+      hypotheses: this.listHypotheses(),
+      experiments: this.listExperiments(),
+      experimentRuns: this.listExperimentRuns(),
+      inferences: this.listInferences(),
       events: this.listEvents(),
     });
   }

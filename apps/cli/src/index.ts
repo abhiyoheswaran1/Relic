@@ -2,6 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { Command } from 'commander';
+import { createId } from '@relic/core';
 import { RELIC_VERSION, ProjectStore, exportProject, importProject } from '@relic/storage';
 import { REQUIRED_ACKNOWLEDGEMENT, policyToYaml, applyPolicyYaml } from '@relic/policy';
 import { emit, fail, table, type OutputOptions } from './render.js';
@@ -368,6 +369,227 @@ program
       } finally {
         await runner.close();
       }
+    } catch (error) {
+      fail(out(), error);
+    } finally {
+      store.close();
+    }
+  });
+
+// ---- hypotheses & experiments (Phase 4) ----
+const hypothesis = program.command('hypothesis').description('pose questions about behaviour');
+hypothesis
+  .command('add')
+  .requiredOption('--question <text>', 'the question to answer')
+  .requiredOption('--variable <name>', 'the variable an experiment will change')
+  .requiredOption('--outcome <name>', 'the outcome it may affect')
+  .option('--statement <text>', 'the proposed answer', '')
+  .action((opts: { question: string; variable: string; outcome: string; statement: string }) => {
+    try {
+      const created = withStore((store) => {
+        const now = new Date().toISOString();
+        return store.saveHypothesis({
+          id: createId('hypothesis'),
+          schemaVersion: 1,
+          projectId: store.getProject().id,
+          question: opts.question,
+          statement: opts.statement || `${opts.variable} controls ${opts.outcome}`,
+          variable: opts.variable,
+          outcome: opts.outcome,
+          status: 'open',
+          createdAt: now,
+          updatedAt: now,
+        });
+      });
+      emit(
+        out(),
+        { ok: true, hypothesis: created },
+        (d) => `Hypothesis ${d.hypothesis.id}: ${d.hypothesis.question}`,
+      );
+    } catch (error) {
+      fail(out(), error);
+    }
+  });
+hypothesis.command('list').action(() => {
+  try {
+    const items = withStore((store) => store.listHypotheses());
+    emit(out(), { ok: true, hypotheses: items }, (d) =>
+      d.hypotheses.length === 0
+        ? 'No hypotheses yet.'
+        : table([
+            ['ID', 'STATUS', 'QUESTION'],
+            ...d.hypotheses.map((h) => [h.id, h.status, h.question]),
+          ]),
+    );
+  } catch (error) {
+    fail(out(), error);
+  }
+});
+
+const experiment = program
+  .command('experiment')
+  .description('test hypotheses with read-only differential capture');
+experiment
+  .command('run')
+  .description('run a read-only differential experiment against an authorised target')
+  .requiredOption('--hypothesis <id>', 'hypothesis id')
+  .requiredOption('--target <id>', 'target id (must have a base URL)')
+  .requiredOption('--parameter <name>', 'query parameter to vary')
+  .requiredOption('--values <value...>', 'two or more values to try')
+  .option('--selector <css>', 'CSS selector to project the signal from', 'body')
+  .option('--reproductions <n>', 'repeats per value to check consistency', '3')
+  .option('--path <path>', 'path appended to the target base URL', '/')
+  .action(
+    async (opts: {
+      hypothesis: string;
+      target: string;
+      parameter: string;
+      values: string[];
+      selector: string;
+      reproductions: string;
+      path: string;
+    }) => {
+      const store = openProject(projectDir());
+      try {
+        if (opts.values.length < 2) fail(out(), new Error('Provide at least two --values'));
+        const hyp = store.getHypothesis(opts.hypothesis);
+        const target = store.getTarget(opts.target);
+        if (!target.baseUrl) fail(out(), new Error('Target has no base URL to probe'));
+
+        const { createBrowserProbe, chromiumAvailable } = await import('@relic/browser-runtime');
+        const { runExperiment } = await import('@relic/experiment-engine');
+        if (!chromiumAvailable()) {
+          fail(
+            out(),
+            new Error('Chromium is not installed. Run "npx playwright install chromium".'),
+          );
+        }
+
+        const now = new Date().toISOString();
+        const experimentRecord = store.saveExperiment({
+          id: createId('experiment'),
+          schemaVersion: 1,
+          projectId: store.getProject().id,
+          hypothesisId: hyp.id,
+          question: hyp.question,
+          safety: 'read-only',
+          variable: opts.parameter,
+          variations: opts.values,
+          controlledVariables: {},
+          budget: { reproductions: Number(opts.reproductions) },
+          createdAt: now,
+          updatedAt: now,
+        });
+
+        const session = store.startSession({
+          targetId: target.id,
+          kind: 'exploration',
+          actor: 'experiment',
+        });
+        const baseUrl = new URL(opts.path, target.baseUrl).toString();
+        const probe = await createBrowserProbe(
+          store,
+          store.getPolicy(),
+          {
+            baseUrl,
+            parameter: opts.parameter,
+            signalSelector: opts.selector,
+            sessionId: session.id,
+          },
+          opts.values,
+        );
+        try {
+          const result = await runExperiment(store, experimentRecord, { probe: probe.probe });
+          const inference = store.getInference(result.inferenceId);
+          emit(out(), { ok: true, run: result.run, inference }, (d) =>
+            [
+              `Experiment complete: ${d.run.differsAcrossVariations ? 'effect observed' : 'no effect observed'}` +
+                `${d.run.contradictions > 0 ? ` (${d.run.contradictions} noisy variation(s))` : ''}`,
+              `  ${d.run.interpretation}`,
+              `  claim: ${d.inference.claim}`,
+              `  confidence: ${d.inference.confidence.level} (${d.inference.confidence.score}) — ` +
+                `${d.inference.confidence.basis.successfulReproductions} reproductions, ` +
+                `${d.inference.confidence.basis.distinctInputs} inputs, ` +
+                `${d.inference.confidence.basis.contradictions} contradictions`,
+              `  status: ${d.inference.status}, safe to generate: ${d.inference.safeToGenerate}`,
+              `  inference id: ${d.inference.id}`,
+            ].join('\n'),
+          );
+        } finally {
+          await probe.close();
+          store.closeSession(session.id);
+        }
+      } catch (error) {
+        fail(out(), error);
+      } finally {
+        store.close();
+      }
+    },
+  );
+
+const claims = program.command('claims').description('inspect inferences and their evidence');
+claims.command('list').action(() => {
+  try {
+    const items = withStore((store) => store.listInferences());
+    emit(out(), { ok: true, inferences: items }, (d) =>
+      d.inferences.length === 0
+        ? 'No claims yet. Run an experiment first.'
+        : table([
+            ['ID', 'STATUS', 'CONF', 'SAFE', 'CLAIM'],
+            ...d.inferences.map((i) => [
+              i.id,
+              i.status,
+              `${i.confidence.level}/${i.confidence.score}`,
+              i.safeToGenerate ? 'yes' : 'no',
+              i.claim,
+            ]),
+          ]),
+    );
+  } catch (error) {
+    fail(out(), error);
+  }
+});
+claims
+  .command('show')
+  .argument('<id>', 'inference id')
+  .action((id: string) => {
+    try {
+      const inference = withStore((store) => store.getInference(id));
+      emit(out(), { ok: true, inference }, (d) =>
+        [
+          `Claim: ${d.inference.claim}`,
+          `Status: ${d.inference.status}  Confidence: ${d.inference.confidence.level} (${d.inference.confidence.score})`,
+          `Basis: ${d.inference.confidence.basis.successfulReproductions} reproductions, ` +
+            `${d.inference.confidence.basis.distinctInputs} distinct inputs, ` +
+            `${d.inference.confidence.basis.contradictions} contradictions, ` +
+            `human-confirmed: ${d.inference.confidence.basis.humanConfirmed}`,
+          `Experiments: ${d.inference.experimentCount}  Safe to generate: ${d.inference.safeToGenerate}`,
+          `Supporting evidence: ${d.inference.supportingEvidence.length}  Contradicting: ${d.inference.contradictingEvidence.length}`,
+          `Alternative explanations:`,
+          ...d.inference.alternativeExplanations.map((a) => `  - ${a}`),
+        ].join('\n'),
+      );
+    } catch (error) {
+      fail(out(), error);
+    }
+  });
+claims
+  .command('confirm')
+  .description('affirm or reject a claim as a human')
+  .argument('<id>', 'inference id')
+  .option('--reject', 'reject instead of affirm', false)
+  .action(async (id: string, opts: { reject: boolean }) => {
+    const store = openProject(projectDir());
+    try {
+      const { confirmInference } = await import('@relic/experiment-engine');
+      const inference = confirmInference(store, id, !opts.reject);
+      emit(
+        out(),
+        { ok: true, inference },
+        (d) =>
+          `Claim ${opts.reject ? 'rejected' : 'confirmed'}: now ${d.inference.status} ` +
+          `(${d.inference.confidence.level}), safe to generate: ${d.inference.safeToGenerate}`,
+      );
     } catch (error) {
       fail(out(), error);
     } finally {

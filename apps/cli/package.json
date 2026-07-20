@@ -15,6 +15,7 @@
     "@relic/domain": "workspace:*",
     "@relic/events": "workspace:*",
     "@relic/evidence-store": "workspace:*",
+    "@relic/experiment-engine": "workspace:*",
     "@relic/policy": "workspace:*",
     "@relic/storage": "workspace:*",
     "commander": "^13.0.0",

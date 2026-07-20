@@ -4,6 +4,12 @@ import { TARGET_SCHEMA_VERSION, FINGERPRINT_SCHEMA_VERSION } from './target.js';
 import { SESSION_SCHEMA_VERSION } from './session.js';
 import { OBSERVATION_SCHEMA_VERSION } from './observation.js';
 import { EVIDENCE_SCHEMA_VERSION } from './evidence.js';
+import { INFERENCE_SCHEMA_VERSION } from './inference.js';
+import {
+  HYPOTHESIS_SCHEMA_VERSION,
+  EXPERIMENT_SCHEMA_VERSION,
+  EXPERIMENT_RUN_SCHEMA_VERSION,
+} from './experiment.js';
 
 /**
  * The current schema version of each domain aggregate, and the migration plan
@@ -12,7 +18,16 @@ import { EVIDENCE_SCHEMA_VERSION } from './evidence.js';
  * shape changes, adding a step here is all it takes.
  */
 export type DomainAggregate =
-  'project' | 'target' | 'fingerprint' | 'session' | 'observation' | 'evidence';
+  | 'project'
+  | 'target'
+  | 'fingerprint'
+  | 'session'
+  | 'observation'
+  | 'evidence'
+  | 'hypothesis'
+  | 'experiment'
+  | 'experimentRun'
+  | 'inference';
 
 export const AGGREGATE_VERSIONS: Record<DomainAggregate, number> = {
   project: PROJECT_SCHEMA_VERSION,
@@ -21,6 +36,10 @@ export const AGGREGATE_VERSIONS: Record<DomainAggregate, number> = {
   session: SESSION_SCHEMA_VERSION,
   observation: OBSERVATION_SCHEMA_VERSION,
   evidence: EVIDENCE_SCHEMA_VERSION,
+  hypothesis: HYPOTHESIS_SCHEMA_VERSION,
+  experiment: EXPERIMENT_SCHEMA_VERSION,
+  experimentRun: EXPERIMENT_RUN_SCHEMA_VERSION,
+  inference: INFERENCE_SCHEMA_VERSION,
 };
 
 function plan(name: DomainAggregate): MigrationPlan<Record<string, unknown>> {
@@ -34,4 +53,8 @@ export const DOMAIN_MIGRATIONS: Record<DomainAggregate, MigrationPlan<Record<str
   session: plan('session'),
   observation: plan('observation'),
   evidence: plan('evidence'),
+  hypothesis: plan('hypothesis'),
+  experiment: plan('experiment'),
+  experimentRun: plan('experimentRun'),
+  inference: plan('inference'),
 };

@@ -3,13 +3,14 @@ import { api, ApiError, getToken, setToken } from './api.js';
 import type {
   BehaviourGraph,
   EvidenceObject,
+  Inference,
   Observation,
   Overview,
   RelicEvent,
   VerifyReport,
 } from './types.js';
 
-type View = 'overview' | 'graph' | 'workflow' | 'evidence' | 'events' | 'policy';
+type View = 'overview' | 'graph' | 'claims' | 'workflow' | 'evidence' | 'events' | 'policy';
 
 export function App() {
   const [token, setTok] = useState<string | null>(getToken());
@@ -65,6 +66,7 @@ export function App() {
             active={view === 'graph'}
             onClick={() => setView('graph')}
           />
+          <NavItem label="Claims" active={view === 'claims'} onClick={() => setView('claims')} />
           <NavItem
             label="Workflow"
             count={overview?.counts.observations}
@@ -106,6 +108,7 @@ export function App() {
           <OverviewView overview={overview} onReload={loadOverview} />
         )}
         {view === 'graph' && <GraphView />}
+        {view === 'claims' && <ClaimsView />}
         {view === 'workflow' && <WorkflowView />}
         {view === 'evidence' && <EvidenceView />}
         {view === 'events' && <EventsView />}
@@ -230,6 +233,141 @@ function Stat(props: { n: number; k: string }) {
     <div className="stat">
       <div className="n">{props.n}</div>
       <div className="k">{props.k}</div>
+    </div>
+  );
+}
+
+function ClaimsView() {
+  const [claims, setClaims] = useState<Inference[] | null>(null);
+  const [selected, setSelected] = useState<Inference | null>(null);
+  useEffect(() => {
+    api.claims().then(setClaims);
+  }, []);
+  if (!claims) return <Loading />;
+  if (claims.length === 0)
+    return (
+      <>
+        <div className="view-head">
+          <h2>Claims</h2>
+          <p>
+            Evidence-backed inferences from experiments. Confidence is shown with its basis, never
+            alone.
+          </p>
+        </div>
+        <Empty message="No claims yet. Run: relic experiment run ..." />
+      </>
+    );
+  const statusClass = (s: string) =>
+    s === 'human-confirmed' ? 'verified' : s === 'contradicted' ? 'failed' : 'neutral';
+  const confClass = (l: string) =>
+    l === 'high' ? 'verified' : l === 'medium' ? 'redacted' : 'neutral';
+  return (
+    <>
+      <div className="view-head">
+        <h2>Claims</h2>
+        <p>
+          Every claim traces to the experiments and evidence behind it. Uncertainty stays visible.
+        </p>
+      </div>
+      <div className="split">
+        <div className="panel">
+          <div className="panel-head">{claims.length} claims</div>
+          <div className="table-wrap">
+            <table className="data">
+              <thead>
+                <tr>
+                  <th>Claim</th>
+                  <th>Status</th>
+                  <th>Confidence</th>
+                </tr>
+              </thead>
+              <tbody>
+                {claims.map((i) => (
+                  <tr
+                    key={i.id}
+                    aria-selected={selected?.id === i.id}
+                    onClick={() => setSelected(i)}
+                  >
+                    <td>{i.claim}</td>
+                    <td>
+                      <span className={`badge ${statusClass(i.status)} plain`}>{i.status}</span>
+                    </td>
+                    <td>
+                      <span className={`badge ${confClass(i.confidence.level)}`}>
+                        {i.confidence.level} {i.confidence.score}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div className="panel">
+          <div className="panel-head">Claim detail</div>
+          <div className="panel-body">
+            {selected ? (
+              <ClaimDetail claim={selected} />
+            ) : (
+              <p className="muted">Select a claim to inspect it.</p>
+            )}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function ClaimDetail(props: { claim: Inference }) {
+  const { claim } = props;
+  const b = claim.confidence.basis;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      <div>
+        <h3 style={{ margin: '0 0 0.5rem' }}>{claim.claim}</h3>
+        <div style={{ display: 'flex', gap: '0.375rem', flexWrap: 'wrap' }}>
+          <span className="badge neutral plain">{claim.status}</span>
+          <span
+            className={`badge ${claim.confidence.level === 'high' ? 'verified' : claim.confidence.level === 'medium' ? 'redacted' : 'neutral'}`}
+          >
+            {claim.confidence.level} ({claim.confidence.score})
+          </span>
+          <span className={`badge ${claim.safeToGenerate ? 'verified' : 'neutral'} plain`}>
+            {claim.safeToGenerate ? 'safe to generate' : 'not safe to generate'}
+          </span>
+        </div>
+      </div>
+      <div>
+        <div className="panel-head" style={{ border: 'none', padding: '0 0 0.5rem' }}>
+          Confidence basis
+        </div>
+        <dl className="kv">
+          <dt>Reproductions</dt>
+          <dd className="mono">{b.successfulReproductions}</dd>
+          <dt>Distinct inputs</dt>
+          <dd className="mono">{b.distinctInputs}</dd>
+          <dt>Contradictions</dt>
+          <dd className="mono">{b.contradictions}</dd>
+          <dt>Human confirmed</dt>
+          <dd className="mono">{String(b.humanConfirmed)}</dd>
+          <dt>Experiments</dt>
+          <dd className="mono">{claim.experimentCount}</dd>
+          <dt>Supporting evidence</dt>
+          <dd className="mono">{claim.supportingEvidence.length}</dd>
+          <dt>Contradicting evidence</dt>
+          <dd className="mono">{claim.contradictingEvidence.length}</dd>
+        </dl>
+      </div>
+      <div>
+        <div className="panel-head" style={{ border: 'none', padding: '0 0 0.5rem' }}>
+          Alternative explanations
+        </div>
+        <ul className="muted" style={{ margin: 0, paddingLeft: '1.1rem' }}>
+          {claim.alternativeExplanations.map((a, i) => (
+            <li key={i}>{a}</li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }

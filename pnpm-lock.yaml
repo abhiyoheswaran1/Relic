@@ -74,6 +74,9 @@ importers:
       '@relic/evidence-store':
         specifier: workspace:*
         version: link:../../packages/evidence-store
+      '@relic/experiment-engine':
+        specifier: workspace:*
+        version: link:../../packages/experiment-engine
       '@relic/policy':
         specifier: workspace:*
         version: link:../../packages/policy
@@ -204,6 +207,21 @@ importers:
       zod:
         specifier: ^3.24.1
         version: 3.25.76
+
+  packages/experiment-engine:
+    dependencies:
+      '@relic/core':
+        specifier: workspace:*
+        version: link:../core
+      '@relic/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@relic/policy':
+        specifier: workspace:*
+        version: link:../policy
+      '@relic/storage':
+        specifier: workspace:*
+        version: link:../storage
 
   packages/policy:
     dependencies:

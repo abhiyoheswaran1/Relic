@@ -12,7 +12,8 @@
       "@relic/evidence-store": ["packages/evidence-store/src/index.ts"],
       "@relic/policy": ["packages/policy/src/index.ts"],
       "@relic/storage": ["packages/storage/src/index.ts"],
-      "@relic/browser-runtime": ["packages/browser-runtime/src/index.ts"]
+      "@relic/browser-runtime": ["packages/browser-runtime/src/index.ts"],
+      "@relic/experiment-engine": ["packages/experiment-engine/src/index.ts"]
     }
   },
   "include": ["src"]

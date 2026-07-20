@@ -94,6 +94,9 @@ export function buildApp(store: ProjectStore, options: DaemonOptions): Hono {
   app.get('/api/events', (c) => c.json(store.listEvents()));
   app.get('/api/evidence', (c) => c.json(store.listEvidence()));
   app.get('/api/graph', (c) => c.json(buildBehaviourGraph(store)));
+  app.get('/api/hypotheses', (c) => c.json(store.listHypotheses()));
+  app.get('/api/experiments', (c) => c.json(store.listExperiments()));
+  app.get('/api/claims', (c) => c.json(store.listInferences()));
 
   app.get('/api/evidence/:id', (c) => {
     try {

@@ -80,6 +80,39 @@ CREATE TABLE IF NOT EXISTS events (
   data           TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS hypotheses (
+  id             TEXT PRIMARY KEY,
+  project_id     TEXT NOT NULL,
+  schema_version INTEGER NOT NULL,
+  data           TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS experiments (
+  id             TEXT PRIMARY KEY,
+  project_id     TEXT NOT NULL,
+  hypothesis_id  TEXT NOT NULL,
+  schema_version INTEGER NOT NULL,
+  data           TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS experiment_runs (
+  id             TEXT PRIMARY KEY,
+  project_id     TEXT NOT NULL,
+  experiment_id  TEXT NOT NULL,
+  schema_version INTEGER NOT NULL,
+  ran_at         TEXT NOT NULL,
+  data           TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS inferences (
+  id             TEXT PRIMARY KEY,
+  project_id     TEXT NOT NULL,
+  schema_version INTEGER NOT NULL,
+  data           TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS evidence_hash ON evidence(content_hash);
 CREATE INDEX IF NOT EXISTS events_order ON events(timestamp, id);
+CREATE INDEX IF NOT EXISTS experiments_hypothesis ON experiments(hypothesis_id);
+CREATE INDEX IF NOT EXISTS runs_experiment ON experiment_runs(experiment_id);
 `;

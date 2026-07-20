@@ -15,6 +15,11 @@ export const EVENT_TYPES = [
   'session.closed',
   'observation.recorded',
   'evidence.attached',
+  'hypothesis.created',
+  'experiment.created',
+  'experiment.completed',
+  'inference.updated',
+  'inference.confirmed',
   'export.produced',
   'import.completed',
 ] as const;

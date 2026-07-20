@@ -4,4 +4,6 @@ export * from './target.js';
 export * from './session.js';
 export * from './observation.js';
 export * from './evidence.js';
+export * from './inference.js';
+export * from './experiment.js';
 export * from './migrations.js';

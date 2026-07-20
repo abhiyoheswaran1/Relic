@@ -17,6 +17,10 @@ export const ID_PREFIXES = {
   evidence: 'ev',
   event: 'evt',
   exportBundle: 'exp',
+  hypothesis: 'hyp',
+  experiment: 'expr',
+  experimentRun: 'run',
+  inference: 'inf',
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIXES;

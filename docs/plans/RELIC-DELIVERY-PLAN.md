@@ -48,14 +48,17 @@ export and re-import a verifiable archive.
 - **Phase 3 — Behaviour graph (delivered).** Screens, controls, and transitions derived from the
   append-only observation log, each with provenance, capture count, and observed/confirmed status.
   A `/api/graph` endpoint and a console Behaviour graph view.
+- **Phase 4 — Hypotheses and experiments (delivered).** Hypothesis and experiment aggregates, a
+  read-only differential runner (URL-parameter variation, no mutation), a documented confidence
+  heuristic whose basis is always shown, contradiction handling, and human confirmation. Only
+  read-only experiments run; mutating and destructive experiments are refused before any capture.
+  `relic hypothesis`, `relic experiment run`, `relic claims`, and a console Claims view.
 
 ## Recorded, not scheduled
 
-- **Phase 4 — Hypotheses and experiments.** Hypothesis model, experiment specification, policy
-  checking (consuming the Phase-1 evaluator), the bounded runner, contradiction handling,
-  confidence basis, human confirmation.
 - **Phase 5 — Artifact generation.** Functional specification, Playwright regression tests,
-  evidence report, workflow diagrams, rule catalogue, provenance links.
+  evidence report, workflow diagrams, rule catalogue, provenance links. Generated artifacts should
+  draw only from inferences marked safe to generate.
 - **Phase 6 — Ghost API foundation.** Semantic operation model, recorder, schema inference,
   browser-backed execution, outcome verification, SDK.
 - **Phase 7 — Autonomous bounded exploration.** Planner, budgeting, safe-action classification,
