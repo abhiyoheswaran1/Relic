@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { hashesEqual } from '@relic/core';
 import { buildBehaviourGraph } from '@relic/behaviour-graph';
+import { generateAll } from '@relic/artifact-generator';
 import type { ProjectStore } from '@relic/storage';
 
 /**
@@ -97,6 +98,16 @@ export function buildApp(store: ProjectStore, options: DaemonOptions): Hono {
   app.get('/api/hypotheses', (c) => c.json(store.listHypotheses()));
   app.get('/api/experiments', (c) => c.json(store.listExperiments()));
   app.get('/api/claims', (c) => c.json(store.listInferences()));
+  app.get('/api/artifacts', (c) =>
+    c.json(
+      generateAll(store).map((a) => ({
+        path: a.path,
+        mediaType: a.mediaType,
+        provenance: a.provenance,
+        content: a.content,
+      })),
+    ),
+  );
 
   app.get('/api/evidence/:id', (c) => {
     try {

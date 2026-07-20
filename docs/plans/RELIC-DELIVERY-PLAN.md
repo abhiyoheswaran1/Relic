@@ -53,12 +53,14 @@ export and re-import a verifiable archive.
   heuristic whose basis is always shown, contradiction handling, and human confirmation. Only
   read-only experiments run; mutating and destructive experiments are refused before any capture.
   `relic hypothesis`, `relic experiment run`, `relic claims`, and a console Claims view.
+- **Phase 5 — Artifact generation (delivered).** Evidence-backed functional specification, evidence
+  report, and Playwright regression suite. Established rules are separated from tentative ones; only
+  safe-to-generate claims become assertions; confirmed screens become navigation tests; unconfirmed
+  claims are skipped placeholders. A generated suite runs green against a captured demo target.
+  `relic generate` and a console Artifacts view.
 
 ## Recorded, not scheduled
 
-- **Phase 5 — Artifact generation.** Functional specification, Playwright regression tests,
-  evidence report, workflow diagrams, rule catalogue, provenance links. Generated artifacts should
-  draw only from inferences marked safe to generate.
 - **Phase 6 — Ghost API foundation.** Semantic operation model, recorder, schema inference,
   browser-backed execution, outcome verification, SDK.
 - **Phase 7 — Autonomous bounded exploration.** Planner, budgeting, safe-action classification,

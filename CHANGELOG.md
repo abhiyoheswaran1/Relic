@@ -8,10 +8,25 @@ pre-1.0, minor versions may include breaking changes.
 ## [Unreleased]
 
 The engineering foundation (Phase 0), the evidence foundation (Phase 1), manual
-web capture (Phase 2), the behaviour graph (Phase 3), and hypotheses and
-experiments (Phase 4).
+web capture (Phase 2), the behaviour graph (Phase 3), hypotheses and experiments
+(Phase 4), and artifact generation (Phase 5).
 
 ### Added
+
+- **Artifact generator (`@relic/artifact-generator`).** Generates an
+  evidence-backed functional specification, an evidence report, and a Playwright
+  regression suite. Nothing is presented as fact without support: the spec
+  separates established rules from tentative ones, and the test suite asserts
+  only behaviour marked safe to generate while emitting unconfirmed claims as
+  skipped placeholders. Confirmed screens become navigation tests. Coverage is
+  reported against discovered behaviour, never an assumed total. Generated tests
+  execute against the target: a suite generated from a captured demo runs green
+  under Playwright.
+- **CLI.** `relic generate [spec|tests|evidence|all] --out <dir>`.
+- **Console.** An Artifacts view that previews each generated artifact with its
+  provenance.
+
+### Added (earlier in this cycle)
 
 - **Experiment engine (`@relic/experiment-engine`).** Hypotheses, read-only
   differential experiments, and evidence-backed inferences. A documented

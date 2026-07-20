@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { join as joinPath } from 'node:path';
 import { createRequire } from 'node:module';
 import { Command } from 'commander';
 import { createId } from '@relic/core';
@@ -589,6 +590,50 @@ claims
         (d) =>
           `Claim ${opts.reject ? 'rejected' : 'confirmed'}: now ${d.inference.status} ` +
           `(${d.inference.confidence.level}), safe to generate: ${d.inference.safeToGenerate}`,
+      );
+    } catch (error) {
+      fail(out(), error);
+    } finally {
+      store.close();
+    }
+  });
+
+// ---- generate (Phase 5: artifact generation) ----
+program
+  .command('generate')
+  .description('generate evidence-backed artifacts (spec, evidence report, regression tests)')
+  .argument('[what]', 'spec | tests | evidence | all', 'all')
+  .requiredOption('--out <dir>', 'output directory for generated artifacts')
+  .action(async (what: string, opts: { out: string }) => {
+    const store = openProject(projectDir());
+    try {
+      const gen = await import('@relic/artifact-generator');
+      const chosen =
+        what === 'spec'
+          ? [gen.generateFunctionalSpec(store)]
+          : what === 'tests'
+            ? [gen.generatePlaywrightSuite(store)]
+            : what === 'evidence'
+              ? [gen.generateEvidenceReport(store)]
+              : gen.generateAll(store);
+
+      mkdirSync(opts.out, { recursive: true });
+      const written = chosen.map((artifact) => {
+        const path = joinPath(opts.out, artifact.path);
+        writeFileSync(path, artifact.content);
+        return { path, ...artifact.provenance };
+      });
+      emit(out(), { ok: true, written }, (d) =>
+        [
+          `Generated ${d.written.length} artifact(s) into ${opts.out}:`,
+          ...d.written.map(
+            (w) =>
+              `  ${w.path} — ${w.generator}: ${w.claims} claim(s), ${w.confirmedClaims} confirmed, ` +
+              `${w.evidenceReferenced} evidence referenced`,
+          ),
+          '',
+          'Generated artifacts draw only from evidence. Unconfirmed claims are labelled, not asserted.',
+        ].join('\n'),
       );
     } catch (error) {
       fail(out(), error);

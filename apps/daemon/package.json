@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@hono/node-server": "^1.13.7",
+    "@relic/artifact-generator": "workspace:*",
     "@relic/behaviour-graph": "workspace:*",
     "@relic/core": "workspace:*",
     "@relic/domain": "workspace:*",

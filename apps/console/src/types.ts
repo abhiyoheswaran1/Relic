@@ -138,6 +138,19 @@ export interface Inference {
   safeToGenerate: boolean;
 }
 
+export interface GeneratedArtifact {
+  path: string;
+  mediaType: string;
+  content: string;
+  provenance: {
+    generator: string;
+    screens: number;
+    claims: number;
+    confirmedClaims: number;
+    evidenceReferenced: number;
+  };
+}
+
 export interface VerifyReport {
   ok: boolean;
   checked: number;

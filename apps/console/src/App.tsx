@@ -3,6 +3,7 @@ import { api, ApiError, getToken, setToken } from './api.js';
 import type {
   BehaviourGraph,
   EvidenceObject,
+  GeneratedArtifact,
   Inference,
   Observation,
   Overview,
@@ -10,7 +11,8 @@ import type {
   VerifyReport,
 } from './types.js';
 
-type View = 'overview' | 'graph' | 'claims' | 'workflow' | 'evidence' | 'events' | 'policy';
+type View =
+  'overview' | 'graph' | 'claims' | 'artifacts' | 'workflow' | 'evidence' | 'events' | 'policy';
 
 export function App() {
   const [token, setTok] = useState<string | null>(getToken());
@@ -68,6 +70,11 @@ export function App() {
           />
           <NavItem label="Claims" active={view === 'claims'} onClick={() => setView('claims')} />
           <NavItem
+            label="Artifacts"
+            active={view === 'artifacts'}
+            onClick={() => setView('artifacts')}
+          />
+          <NavItem
             label="Workflow"
             count={overview?.counts.observations}
             active={view === 'workflow'}
@@ -109,6 +116,7 @@ export function App() {
         )}
         {view === 'graph' && <GraphView />}
         {view === 'claims' && <ClaimsView />}
+        {view === 'artifacts' && <ArtifactsView />}
         {view === 'workflow' && <WorkflowView />}
         {view === 'evidence' && <EvidenceView />}
         {view === 'events' && <EventsView />}
@@ -234,6 +242,54 @@ function Stat(props: { n: number; k: string }) {
       <div className="n">{props.n}</div>
       <div className="k">{props.k}</div>
     </div>
+  );
+}
+
+function ArtifactsView() {
+  const [artifacts, setArtifacts] = useState<GeneratedArtifact[] | null>(null);
+  const [selected, setSelected] = useState<GeneratedArtifact | null>(null);
+  useEffect(() => {
+    api.artifacts().then((a) => {
+      setArtifacts(a);
+      setSelected(a[0] ?? null);
+    });
+  }, []);
+  if (!artifacts) return <Loading />;
+  return (
+    <>
+      <div className="view-head">
+        <h2>Generated artifacts</h2>
+        <p>Generated from evidence. Unconfirmed claims are labelled, never asserted as fact.</p>
+      </div>
+      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+        {artifacts.map((a) => (
+          <button
+            key={a.path}
+            className={`action ${selected?.path === a.path ? 'primary' : ''}`}
+            onClick={() => setSelected(a)}
+          >
+            {a.path}
+          </button>
+        ))}
+      </div>
+      {selected && (
+        <div className="panel">
+          <div
+            className="panel-head"
+            style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem' }}
+          >
+            <span>{selected.path}</span>
+            <span className="mono dim">
+              {selected.provenance.claims} claim(s), {selected.provenance.confirmedClaims}{' '}
+              confirmed, {selected.provenance.evidenceReferenced} evidence
+            </span>
+          </div>
+          <div className="panel-body">
+            <pre className="content">{selected.content}</pre>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 

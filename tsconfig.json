@@ -13,7 +13,8 @@
       "@relic/storage": ["packages/storage/src/index.ts"],
       "@relic/browser-runtime": ["packages/browser-runtime/src/index.ts"],
       "@relic/behaviour-graph": ["packages/behaviour-graph/src/index.ts"],
-      "@relic/experiment-engine": ["packages/experiment-engine/src/index.ts"]
+      "@relic/experiment-engine": ["packages/experiment-engine/src/index.ts"],
+      "@relic/artifact-generator": ["packages/artifact-generator/src/index.ts"]
     }
   },
   "include": ["packages/*/src", "apps/cli/src", "apps/daemon/src", "scripts"],
