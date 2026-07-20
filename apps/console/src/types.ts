@@ -201,6 +201,17 @@ export interface ExplorationData {
   pendingActions: { runId: string; action: ExplorationRun['queuedActions'][number] }[];
 }
 
+export interface ApiEndpoint {
+  id: string;
+  method: string;
+  pathTemplate: string;
+  queryParams: string[];
+  responses: { status: number; contentTypes: string[]; observationCount: number }[];
+  signals: { pagination: boolean; rateLimit: boolean };
+  observationCount: number;
+  evidenceRefs: string[];
+}
+
 export interface VerifyReport {
   ok: boolean;
   checked: number;

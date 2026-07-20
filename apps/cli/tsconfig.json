@@ -16,7 +16,8 @@
       "@relic/experiment-engine": ["packages/experiment-engine/src/index.ts"],
       "@relic/artifact-generator": ["packages/artifact-generator/src/index.ts"],
       "@relic/ghost-api": ["packages/ghost-api/src/index.ts"],
-      "@relic/exploration": ["packages/exploration/src/index.ts"]
+      "@relic/exploration": ["packages/exploration/src/index.ts"],
+      "@relic/api-adapter": ["packages/api-adapter/src/index.ts"]
     }
   },
   "include": ["src"]

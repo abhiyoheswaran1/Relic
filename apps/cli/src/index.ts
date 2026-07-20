@@ -642,6 +642,92 @@ program
     }
   });
 
+// ---- api (Phase 8: API archaeology) ----
+const apiCmd = program
+  .command('api')
+  .description('reconstruct an HTTP API contract from read-only probes');
+apiCmd
+  .command('probe')
+  .description('probe authorised API endpoints (GET only) and reconstruct their contract')
+  .requiredOption('--target <id>', 'http-api target id')
+  .requiredOption('--path <path...>', 'one or more paths to probe, e.g. /users /users/1')
+  .action(async (opts: { target: string; path: string[] }) => {
+    const store = openProject(projectDir());
+    try {
+      const target = store.getTarget(opts.target);
+      if (!target.baseUrl) fail(out(), new Error('Target has no base URL'));
+      const { probe, recordProbe } = await import('@relic/api-adapter');
+      const session = store.startSession({
+        targetId: target.id,
+        kind: 'exploration',
+        actor: 'api-prober',
+      });
+      try {
+        const probed: { path: string; status: number; endpoint: string }[] = [];
+        for (const path of opts.path) {
+          const result = await probe(store, target.baseUrl!, path, { sessionId: session.id });
+          const endpoint = recordProbe(store, target.id, result);
+          probed.push({ path, status: result.status, endpoint: endpoint.pathTemplate });
+        }
+        emit(out(), { ok: true, probed, endpoints: store.listApiEndpoints() }, (d) =>
+          [
+            `Probed ${d.probed.length} path(s):`,
+            ...d.probed.map((p) => `  ${p.status} ${p.path} -> ${p.endpoint}`),
+            `Reconstructed ${d.endpoints.length} endpoint(s).`,
+          ].join('\n'),
+        );
+      } finally {
+        store.closeSession(session.id);
+      }
+    } catch (error) {
+      fail(out(), error);
+    } finally {
+      store.close();
+    }
+  });
+apiCmd
+  .command('openapi')
+  .description('generate a candidate OpenAPI document from reconstructed endpoints')
+  .requiredOption('--target <id>', 'http-api target id')
+  .requiredOption('--out <file>', 'output path for the OpenAPI JSON')
+  .action(async (opts: { target: string; out: string }) => {
+    try {
+      const { generateOpenApi } = await import('@relic/api-adapter');
+      const doc = withStore((store) => generateOpenApi(store, opts.target));
+      writeFileSync(opts.out, `${JSON.stringify(doc, null, 2)}\n`);
+      emit(
+        out(),
+        { ok: true, out: opts.out, endpoints: doc['x-relic'] },
+        (d) => `Wrote candidate OpenAPI to ${d.out} (${JSON.stringify(d.endpoints)}).`,
+      );
+    } catch (error) {
+      fail(out(), error);
+    }
+  });
+apiCmd.command('list').action(() => {
+  try {
+    const endpoints = withStore((store) => store.listApiEndpoints());
+    emit(out(), { ok: true, endpoints }, (d) =>
+      d.endpoints.length === 0
+        ? 'No API endpoints reconstructed yet.'
+        : table([
+            ['METHOD', 'PATH', 'STATUSES', 'OBS', 'SIGNALS'],
+            ...d.endpoints.map((e) => [
+              e.method,
+              e.pathTemplate,
+              e.responses.map((r) => r.status).join(','),
+              String(e.observationCount),
+              [e.signals.pagination ? 'pagination' : '', e.signals.rateLimit ? 'rate-limit' : '']
+                .filter(Boolean)
+                .join(' ') || '-',
+            ]),
+          ]),
+    );
+  } catch (error) {
+    fail(out(), error);
+  }
+});
+
 // ---- explore (Phase 7: autonomous bounded exploration) ----
 program
   .command('explore')

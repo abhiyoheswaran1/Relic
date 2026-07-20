@@ -49,6 +49,7 @@ export const api = {
   artifacts: () => request<import('./types.js').GeneratedArtifact[]>('/api/artifacts'),
   operations: () => request<import('./types.js').SemanticOperation[]>('/api/operations'),
   exploration: () => request<import('./types.js').ExplorationData>('/api/exploration'),
+  endpoints: () => request<import('./types.js').ApiEndpoint[]>('/api/endpoints'),
   events: () => request<import('./types.js').RelicEvent[]>('/api/events'),
   verify: () => request<import('./types.js').VerifyReport>('/api/verify'),
   async evidenceContent(id: string): Promise<{ text: string; mediaType: string }> {

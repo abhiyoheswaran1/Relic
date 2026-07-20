@@ -8,4 +8,5 @@ export * from './inference.js';
 export * from './experiment.js';
 export * from './operation.js';
 export * from './exploration.js';
+export * from './api.js';
 export * from './migrations.js';

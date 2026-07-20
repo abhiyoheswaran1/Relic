@@ -25,6 +25,7 @@ export const ID_PREFIXES = {
   invocation: 'inv',
   explorationRun: 'explr',
   queuedAction: 'qa',
+  apiEndpoint: 'api',
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIXES;

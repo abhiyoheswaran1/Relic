@@ -19,6 +19,7 @@ export default defineConfig({
       '@relic/artifact-generator': src('artifact-generator'),
       '@relic/ghost-api': src('ghost-api'),
       '@relic/exploration': src('exploration'),
+      '@relic/api-adapter': src('api-adapter'),
     },
   },
   // node:sqlite is a recent Node builtin that Vite's resolver does not yet know;

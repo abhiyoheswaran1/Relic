@@ -59,6 +59,9 @@ importers:
 
   apps/cli:
     dependencies:
+      '@relic/api-adapter':
+        specifier: workspace:*
+        version: link:../../packages/api-adapter
       '@relic/artifact-generator':
         specifier: workspace:*
         version: link:../../packages/artifact-generator
@@ -150,6 +153,21 @@ importers:
       hono:
         specifier: ^4.6.15
         version: 4.12.30
+
+  packages/api-adapter:
+    dependencies:
+      '@relic/core':
+        specifier: workspace:*
+        version: link:../core
+      '@relic/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@relic/policy':
+        specifier: workspace:*
+        version: link:../policy
+      '@relic/storage':
+        specifier: workspace:*
+        version: link:../storage
 
   packages/artifact-generator:
     dependencies:

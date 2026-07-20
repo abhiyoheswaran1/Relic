@@ -10,6 +10,7 @@
     "build": "tsup src/index.ts --format esm --clean --sourcemap"
   },
   "dependencies": {
+    "@relic/api-adapter": "workspace:*",
     "@relic/artifact-generator": "workspace:*",
     "@relic/browser-runtime": "workspace:*",
     "@relic/core": "workspace:*",

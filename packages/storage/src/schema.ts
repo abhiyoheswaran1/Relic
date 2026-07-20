@@ -138,10 +138,21 @@ CREATE TABLE IF NOT EXISTS exploration_runs (
   data           TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS api_endpoints (
+  id             TEXT PRIMARY KEY,
+  project_id     TEXT NOT NULL,
+  target_id      TEXT NOT NULL,
+  method         TEXT NOT NULL,
+  path_template  TEXT NOT NULL,
+  schema_version INTEGER NOT NULL,
+  data           TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS evidence_hash ON evidence(content_hash);
 CREATE INDEX IF NOT EXISTS events_order ON events(timestamp, id);
 CREATE INDEX IF NOT EXISTS experiments_hypothesis ON experiments(hypothesis_id);
 CREATE INDEX IF NOT EXISTS runs_experiment ON experiment_runs(experiment_id);
 CREATE UNIQUE INDEX IF NOT EXISTS operations_name ON operations(name);
 CREATE INDEX IF NOT EXISTS invocations_operation ON invocations(operation_id);
+CREATE UNIQUE INDEX IF NOT EXISTS api_endpoint_key ON api_endpoints(target_id, method, path_template);
 `;

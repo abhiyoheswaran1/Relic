@@ -12,6 +12,7 @@ import {
 } from './experiment.js';
 import { OPERATION_SCHEMA_VERSION, INVOCATION_SCHEMA_VERSION } from './operation.js';
 import { EXPLORATION_RUN_SCHEMA_VERSION } from './exploration.js';
+import { API_ENDPOINT_SCHEMA_VERSION } from './api.js';
 
 /**
  * The current schema version of each domain aggregate, and the migration plan
@@ -32,7 +33,8 @@ export type DomainAggregate =
   | 'inference'
   | 'operation'
   | 'invocation'
-  | 'explorationRun';
+  | 'explorationRun'
+  | 'apiEndpoint';
 
 export const AGGREGATE_VERSIONS: Record<DomainAggregate, number> = {
   project: PROJECT_SCHEMA_VERSION,
@@ -48,6 +50,7 @@ export const AGGREGATE_VERSIONS: Record<DomainAggregate, number> = {
   operation: OPERATION_SCHEMA_VERSION,
   invocation: INVOCATION_SCHEMA_VERSION,
   explorationRun: EXPLORATION_RUN_SCHEMA_VERSION,
+  apiEndpoint: API_ENDPOINT_SCHEMA_VERSION,
 };
 
 function plan(name: DomainAggregate): MigrationPlan<Record<string, unknown>> {
@@ -68,4 +71,5 @@ export const DOMAIN_MIGRATIONS: Record<DomainAggregate, MigrationPlan<Record<str
   operation: plan('operation'),
   invocation: plan('invocation'),
   explorationRun: plan('explorationRun'),
+  apiEndpoint: plan('apiEndpoint'),
 };

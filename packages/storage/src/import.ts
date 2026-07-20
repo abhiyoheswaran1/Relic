@@ -168,6 +168,19 @@ export function importProject(
       canonicalJson(run),
     );
   }
+  for (const ep of bundle.apiEndpoints) {
+    db.prepare(
+      'INSERT INTO api_endpoints (id, project_id, target_id, method, path_template, schema_version, data) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    ).run(
+      ep.id,
+      ep.projectId,
+      ep.targetId,
+      ep.method,
+      ep.pathTemplate,
+      ep.schemaVersion,
+      canonicalJson(ep),
+    );
+  }
   for (const ev of bundle.events) {
     db.prepare(
       'INSERT INTO events (id, project_id, schema_version, timestamp, data) VALUES (?, ?, ?, ?, ?)',

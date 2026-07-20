@@ -9,10 +9,28 @@ pre-1.0, minor versions may include breaking changes.
 
 The engineering foundation (Phase 0), the evidence foundation (Phase 1), manual
 web capture (Phase 2), the behaviour graph (Phase 3), hypotheses and experiments
-(Phase 4), artifact generation (Phase 5), the Ghost API foundation (Phase 6), and
-autonomous bounded exploration (Phase 7).
+(Phase 4), artifact generation (Phase 5), the Ghost API foundation (Phase 6),
+autonomous bounded exploration (Phase 7), and API archaeology (Phase 8).
 
 ### Added
+
+- **API archaeology (`@relic/api-adapter`).** Reconstructs an HTTP API contract
+  from read-only probes. It issues only safe requests (GET, HEAD) — mutating
+  methods are refused before any request — and records each exchange as redacted
+  evidence, stripping credential headers. It infers a JSON schema from observed
+  response bodies and merges observations so a field seen once as null becomes
+  nullable and a field absent in one response becomes optional. Path identifiers
+  collapse (`/users/1`, `/users/2` → `/users/{id}`), and pagination and
+  rate-limit signals are detected. It generates a candidate OpenAPI 3.1 document
+  that describes only what was observed, honest about coverage. `http-api`
+  targets now do useful work.
+- **CLI.** `relic api probe --target <id> --path /...`, `relic api list`, `relic
+  api openapi --target <id> --out <file>`.
+- **Console.** An API contract view listing reconstructed endpoints with their
+  statuses, query params, observation counts, and signals.
+- Export format v5 carries API endpoints; round-trip verified.
+
+### Added (earlier in this cycle)
 
 - **Exploration (`@relic/exploration`).** A coverage-guided, bounded explorer. It
   walks the same-origin link graph from seed URLs within the policy's budget,

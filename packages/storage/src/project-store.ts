@@ -29,6 +29,7 @@ import {
   semanticOperationSchema,
   operationInvocationSchema,
   explorationRunSchema,
+  apiEndpointSchema,
   type ArchaeologyProject,
   type Target,
   type TargetKind,
@@ -45,6 +46,7 @@ import {
   type SemanticOperation,
   type OperationInvocation,
   type ExplorationRun,
+  type ApiEndpoint,
 } from '@relic/domain';
 import {
   authorisationDeclarationSchema,
@@ -851,6 +853,34 @@ export class ProjectStore {
     );
   }
 
+  // ---- API endpoints (Phase 8) ----
+
+  saveApiEndpoint(endpoint: ApiEndpoint): ApiEndpoint {
+    const validated = apiEndpointSchema.parse(endpoint);
+    this.getTarget(validated.targetId);
+    const exists = this.db
+      .prepare('SELECT id FROM api_endpoints WHERE id = ?')
+      .get(validated.id) as unknown as { id: string } | undefined;
+    if (exists) {
+      this.update('api_endpoints', validated.id, validated.schemaVersion, validated);
+    } else {
+      this.insert('api_endpoints', validated.id, validated.schemaVersion, validated, {
+        project_id: validated.projectId,
+        target_id: validated.targetId,
+        method: validated.method,
+        path_template: validated.pathTemplate,
+      });
+    }
+    return validated;
+  }
+
+  listApiEndpoints(): ApiEndpoint[] {
+    const rows = this.db
+      .prepare('SELECT schema_version, data FROM api_endpoints ORDER BY path_template, method')
+      .all() as unknown as Row[];
+    return rows.map((r) => apiEndpointSchema.parse(migrateRow('apiEndpoint', r)));
+  }
+
   /** A stable content hash over the whole project, for quick integrity comparison. */
   projectContentHash(): string {
     return hashCanonical({
@@ -868,6 +898,7 @@ export class ProjectStore {
       operations: this.listOperations(),
       invocations: this.listInvocations(),
       explorationRuns: this.listExplorationRuns(),
+      apiEndpoints: this.listApiEndpoints(),
       events: this.listEvents(),
     });
   }

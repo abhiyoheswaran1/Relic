@@ -6,6 +6,7 @@ import type {
   GeneratedArtifact,
   Inference,
   Observation,
+  ApiEndpoint,
   ExplorationData,
   Overview,
   RelicEvent,
@@ -19,6 +20,7 @@ type View =
   | 'claims'
   | 'ghost'
   | 'exploration'
+  | 'api'
   | 'artifacts'
   | 'workflow'
   | 'evidence'
@@ -86,6 +88,7 @@ export function App() {
             active={view === 'exploration'}
             onClick={() => setView('exploration')}
           />
+          <NavItem label="API contract" active={view === 'api'} onClick={() => setView('api')} />
           <NavItem
             label="Artifacts"
             active={view === 'artifacts'}
@@ -135,6 +138,7 @@ export function App() {
         {view === 'claims' && <ClaimsView />}
         {view === 'ghost' && <GhostView />}
         {view === 'exploration' && <ExplorationView />}
+        {view === 'api' && <ApiView />}
         {view === 'artifacts' && <ArtifactsView />}
         {view === 'workflow' && <WorkflowView />}
         {view === 'evidence' && <EvidenceView />}
@@ -261,6 +265,70 @@ function Stat(props: { n: number; k: string }) {
       <div className="n">{props.n}</div>
       <div className="k">{props.k}</div>
     </div>
+  );
+}
+
+function ApiView() {
+  const [endpoints, setEndpoints] = useState<ApiEndpoint[] | null>(null);
+  useEffect(() => {
+    api.endpoints().then(setEndpoints);
+  }, []);
+  if (!endpoints) return <Loading />;
+  if (endpoints.length === 0)
+    return (
+      <>
+        <div className="view-head">
+          <h2>API contract</h2>
+          <p>
+            Reconstructed from read-only probes of an HTTP API. Only observed behaviour appears.
+          </p>
+        </div>
+        <Empty message="No endpoints yet. Run: relic api probe --target <id> --path /... " />
+      </>
+    );
+  return (
+    <>
+      <div className="view-head">
+        <h2>API contract</h2>
+        <p>
+          Reconstructed from read-only traffic. Path ids are templated ({'{id}'}); schemas and
+          signals appear only where evidence supports them.
+        </p>
+      </div>
+      <div className="panel">
+        <div className="table-wrap">
+          <table className="data">
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>Path</th>
+                <th>Statuses</th>
+                <th>Query</th>
+                <th>Observations</th>
+                <th>Signals</th>
+              </tr>
+            </thead>
+            <tbody>
+              {endpoints.map((e) => (
+                <tr key={e.id} style={{ cursor: 'default' }}>
+                  <td className="mono">{e.method}</td>
+                  <td className="mono">{e.pathTemplate}</td>
+                  <td>{e.responses.map((r) => r.status).join(', ')}</td>
+                  <td className="mono dim">{e.queryParams.join(', ') || '—'}</td>
+                  <td>{e.observationCount}</td>
+                  <td>
+                    {e.signals.pagination && (
+                      <span className="badge neutral plain">pagination</span>
+                    )}{' '}
+                    {e.signals.rateLimit && <span className="badge neutral plain">rate-limit</span>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </>
   );
 }
 

@@ -70,12 +70,18 @@ export and re-import a verifiable archive.
   confirmation list) to a human approval queue rather than following them. Runs are persisted and
   accountable. `relic explore`, `/api/exploration`, a console Exploration view, and export format v4.
 
+- **Phase 8 — API archaeology (delivered).** `@relic/api-adapter` reconstructs an HTTP API contract
+  from read-only probes (GET/HEAD only; mutating methods refused). It infers and merges JSON schemas
+  across observations (nullable/optional handled), collapses path ids to `{id}`, detects pagination
+  and rate-limit signals, and generates a candidate OpenAPI 3.1 that describes only what was observed.
+  `relic api probe|list|openapi`, `/api/endpoints`, a console API-contract view, and export format v5.
+  Read-only, consistent with the Phase-4 safety posture.
+
 ## Recorded, not scheduled
 
-- **Phase 8 — API archaeology.** API adapter, schema inference, candidate OpenAPI, contract tests,
-  mock generation.
 - **Phase 9 — Replacement scaffold research.** Behaviour-backed acceptance packs, candidate domain
-  model, replacement scaffold, differential verification.
+  model, replacement scaffold, differential verification. The last phase, and explicitly a research
+  prototype in the brief.
 
 ## Working method
 
