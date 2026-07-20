@@ -129,6 +129,15 @@ CREATE TABLE IF NOT EXISTS invocations (
   data           TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS exploration_runs (
+  id             TEXT PRIMARY KEY,
+  project_id     TEXT NOT NULL,
+  target_id      TEXT NOT NULL,
+  schema_version INTEGER NOT NULL,
+  started_at     TEXT NOT NULL,
+  data           TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS evidence_hash ON evidence(content_hash);
 CREATE INDEX IF NOT EXISTS events_order ON events(timestamp, id);
 CREATE INDEX IF NOT EXISTS experiments_hypothesis ON experiments(hypothesis_id);

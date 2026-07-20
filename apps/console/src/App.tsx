@@ -6,6 +6,7 @@ import type {
   GeneratedArtifact,
   Inference,
   Observation,
+  ExplorationData,
   Overview,
   RelicEvent,
   SemanticOperation,
@@ -17,6 +18,7 @@ type View =
   | 'graph'
   | 'claims'
   | 'ghost'
+  | 'exploration'
   | 'artifacts'
   | 'workflow'
   | 'evidence'
@@ -80,6 +82,11 @@ export function App() {
           <NavItem label="Claims" active={view === 'claims'} onClick={() => setView('claims')} />
           <NavItem label="Ghost API" active={view === 'ghost'} onClick={() => setView('ghost')} />
           <NavItem
+            label="Exploration"
+            active={view === 'exploration'}
+            onClick={() => setView('exploration')}
+          />
+          <NavItem
             label="Artifacts"
             active={view === 'artifacts'}
             onClick={() => setView('artifacts')}
@@ -127,6 +134,7 @@ export function App() {
         {view === 'graph' && <GraphView />}
         {view === 'claims' && <ClaimsView />}
         {view === 'ghost' && <GhostView />}
+        {view === 'exploration' && <ExplorationView />}
         {view === 'artifacts' && <ArtifactsView />}
         {view === 'workflow' && <WorkflowView />}
         {view === 'evidence' && <EvidenceView />}
@@ -253,6 +261,94 @@ function Stat(props: { n: number; k: string }) {
       <div className="n">{props.n}</div>
       <div className="k">{props.k}</div>
     </div>
+  );
+}
+
+function ExplorationView() {
+  const [data, setData] = useState<ExplorationData | null>(null);
+  useEffect(() => {
+    api.exploration().then(setData);
+  }, []);
+  if (!data) return <Loading />;
+  if (data.runs.length === 0)
+    return (
+      <>
+        <div className="view-head">
+          <h2>Exploration</h2>
+          <p>
+            Autonomous, bounded exploration within the policy. Sensitive actions are queued, not
+            taken.
+          </p>
+        </div>
+        <Empty message="No exploration runs yet. Run: relic explore --target <id>" />
+      </>
+    );
+  return (
+    <>
+      <div className="view-head">
+        <h2>Exploration</h2>
+        <p>
+          Autonomous exploration stays within the policy budget and never follows a sensitive link —
+          those wait for a human below.
+        </p>
+      </div>
+
+      {data.pendingActions.length > 0 && (
+        <div className="panel">
+          <div className="panel-head">Approval queue — {data.pendingActions.length} pending</div>
+          <div
+            className="panel-body"
+            style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}
+          >
+            {data.pendingActions.map(({ action }) => (
+              <div
+                key={action.id}
+                style={{
+                  display: 'flex',
+                  gap: '0.75rem',
+                  alignItems: 'baseline',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <span className="badge redacted plain">{action.category}</span>
+                <span>{action.label}</span>
+                <span className="mono dim">{action.url}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        {data.runs
+          .slice()
+          .reverse()
+          .map((run) => (
+            <div key={run.id} className="panel">
+              <div
+                className="panel-head"
+                style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem' }}
+              >
+                <span>{run.seedUrls.join(', ')}</span>
+                <span className="badge neutral plain">{run.stopReason}</span>
+              </div>
+              <div className="panel-body">
+                <div className="grid cols-4" style={{ marginBottom: '1rem' }}>
+                  <Stat n={run.stats.pagesVisited} k="Pages visited" />
+                  <Stat n={run.stats.linksSeen} k="Links seen" />
+                  <Stat n={run.stats.externalSkipped} k="External skipped" />
+                  <Stat n={run.stats.actionsQueued} k="Queued for approval" />
+                </div>
+                <div className="mono dim">
+                  {run.visitedRoutes.map((r) => (
+                    <div key={r}>{r}</div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ))}
+      </div>
+    </>
   );
 }
 

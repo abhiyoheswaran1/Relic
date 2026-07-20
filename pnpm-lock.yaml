@@ -80,6 +80,9 @@ importers:
       '@relic/experiment-engine':
         specifier: workspace:*
         version: link:../../packages/experiment-engine
+      '@relic/exploration':
+        specifier: workspace:*
+        version: link:../../packages/exploration
       '@relic/ghost-api':
         specifier: workspace:*
         version: link:../../packages/ghost-api
@@ -237,6 +240,21 @@ importers:
         version: 3.25.76
 
   packages/experiment-engine:
+    dependencies:
+      '@relic/core':
+        specifier: workspace:*
+        version: link:../core
+      '@relic/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@relic/policy':
+        specifier: workspace:*
+        version: link:../policy
+      '@relic/storage':
+        specifier: workspace:*
+        version: link:../storage
+
+  packages/exploration:
     dependencies:
       '@relic/core':
         specifier: workspace:*

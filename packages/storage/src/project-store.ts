@@ -28,6 +28,7 @@ import {
   inferenceSchema,
   semanticOperationSchema,
   operationInvocationSchema,
+  explorationRunSchema,
   type ArchaeologyProject,
   type Target,
   type TargetKind,
@@ -43,6 +44,7 @@ import {
   type Inference,
   type SemanticOperation,
   type OperationInvocation,
+  type ExplorationRun,
 } from '@relic/domain';
 import {
   authorisationDeclarationSchema,
@@ -801,6 +803,54 @@ export class ProjectStore {
     return rows.map((r) => operationInvocationSchema.parse(migrateRow('invocation', r)));
   }
 
+  // ---- exploration runs (Phase 7) ----
+
+  saveExplorationRun(run: ExplorationRun): ExplorationRun {
+    const validated = explorationRunSchema.parse(run);
+    this.getTarget(validated.targetId);
+    this.insert('exploration_runs', validated.id, validated.schemaVersion, validated, {
+      project_id: validated.projectId,
+      target_id: validated.targetId,
+      started_at: validated.startedAt,
+    });
+    this.emit('exploration.completed', {
+      projectId: validated.projectId,
+      actor: 'explorer',
+      sessionId: validated.sessionId,
+      payload: {
+        pagesVisited: validated.stats.pagesVisited,
+        newScreens: validated.stats.newScreens,
+        actionsQueued: validated.stats.actionsQueued,
+        stopReason: validated.stopReason,
+      },
+    });
+    return validated;
+  }
+
+  getExplorationRun(id: string): ExplorationRun {
+    const row = this.db
+      .prepare('SELECT schema_version, data FROM exploration_runs WHERE id = ?')
+      .get(id) as unknown as Row | undefined;
+    if (!row) throw new RelicError('NOT_FOUND', 'Exploration run not found', { id });
+    return explorationRunSchema.parse(migrateRow('explorationRun', row));
+  }
+
+  listExplorationRuns(): ExplorationRun[] {
+    const rows = this.db
+      .prepare('SELECT schema_version, data FROM exploration_runs ORDER BY started_at, id')
+      .all() as unknown as Row[];
+    return rows.map((r) => explorationRunSchema.parse(migrateRow('explorationRun', r)));
+  }
+
+  /** All still-pending queued actions across every exploration run. */
+  pendingQueuedActions(): { runId: string; action: ExplorationRun['queuedActions'][number] }[] {
+    return this.listExplorationRuns().flatMap((run) =>
+      run.queuedActions
+        .filter((a) => a.status === 'pending')
+        .map((action) => ({ runId: run.id, action })),
+    );
+  }
+
   /** A stable content hash over the whole project, for quick integrity comparison. */
   projectContentHash(): string {
     return hashCanonical({
@@ -817,6 +867,7 @@ export class ProjectStore {
       inferences: this.listInferences(),
       operations: this.listOperations(),
       invocations: this.listInvocations(),
+      explorationRuns: this.listExplorationRuns(),
       events: this.listEvents(),
     });
   }

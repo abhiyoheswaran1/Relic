@@ -9,9 +9,26 @@ pre-1.0, minor versions may include breaking changes.
 
 The engineering foundation (Phase 0), the evidence foundation (Phase 1), manual
 web capture (Phase 2), the behaviour graph (Phase 3), hypotheses and experiments
-(Phase 4), artifact generation (Phase 5), and the Ghost API foundation (Phase 6).
+(Phase 4), artifact generation (Phase 5), the Ghost API foundation (Phase 6), and
+autonomous bounded exploration (Phase 7).
 
 ### Added
+
+- **Exploration (`@relic/exploration`).** A coverage-guided, bounded explorer. It
+  walks the same-origin link graph from seed URLs within the policy's budget,
+  depth, and rate limits, capturing each new screen as evidence and preventing
+  loops by tracking visited routes. It never follows a link that looks sensitive:
+  anything matching a confirmation-required category (delete, payment, sign-out,
+  mutation, and the policy's own list) is placed in an approval queue for a human
+  rather than taken. External links are recorded but not followed. Every run is
+  persisted with its budget, coverage, stop reason, and deferred actions, so it is
+  fully accountable. Read-only, consistent with the Phase-4 safety posture.
+- **CLI.** `relic explore --target <id> [--seed <url>...]`.
+- **Console.** An Exploration view showing each run's coverage and a highlighted
+  approval queue of deferred sensitive actions.
+- Export format v4 carries exploration runs; round-trip verified.
+
+### Added (earlier in this cycle)
 
 - **Ghost API (`@relic/ghost-api`).** A stable programmatic surface over a system
   that may have no formal API. Define a named read-only semantic operation

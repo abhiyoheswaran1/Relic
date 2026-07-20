@@ -232,6 +232,35 @@ export class WebCaptureRunner {
     return this.sessionId;
   }
 
+  /**
+   * Extract the anchor links from the current page as absolute URLs with their
+   * visible text. Used by the exploration planner to decide where to go next.
+   * Reading only — this does not click or follow anything.
+   */
+  async extractLinks(): Promise<{ url: string; label: string }[]> {
+    // page.$$eval is Playwright's DOM query helper (runs the static callback over
+    // matched nodes in the page context) — not JavaScript eval(); no code injection.
+    const raw = await this.page
+      .$$eval('a[href]', (anchors) =>
+        anchors.map((a) => ({
+          href: (a as unknown as { href: string }).href,
+          text: (a.textContent ?? '').replace(/\s+/g, ' ').trim(),
+        })),
+      )
+      .catch(() => [] as { href: string; text: string }[]);
+
+    const seen = new Set<string>();
+    const links: { url: string; label: string }[] = [];
+    for (const { href, text } of raw) {
+      if (!href || href.startsWith('javascript:') || href.startsWith('mailto:')) continue;
+      const normalised = href.split('#')[0] ?? href;
+      if (seen.has(normalised)) continue;
+      seen.add(normalised);
+      links.push({ url: normalised, label: text });
+    }
+    return links;
+  }
+
   async close(): Promise<void> {
     await this.context.close();
     await this.browser.close();

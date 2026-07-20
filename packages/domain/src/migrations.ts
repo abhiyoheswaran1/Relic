@@ -11,6 +11,7 @@ import {
   EXPERIMENT_RUN_SCHEMA_VERSION,
 } from './experiment.js';
 import { OPERATION_SCHEMA_VERSION, INVOCATION_SCHEMA_VERSION } from './operation.js';
+import { EXPLORATION_RUN_SCHEMA_VERSION } from './exploration.js';
 
 /**
  * The current schema version of each domain aggregate, and the migration plan
@@ -30,7 +31,8 @@ export type DomainAggregate =
   | 'experimentRun'
   | 'inference'
   | 'operation'
-  | 'invocation';
+  | 'invocation'
+  | 'explorationRun';
 
 export const AGGREGATE_VERSIONS: Record<DomainAggregate, number> = {
   project: PROJECT_SCHEMA_VERSION,
@@ -45,6 +47,7 @@ export const AGGREGATE_VERSIONS: Record<DomainAggregate, number> = {
   inference: INFERENCE_SCHEMA_VERSION,
   operation: OPERATION_SCHEMA_VERSION,
   invocation: INVOCATION_SCHEMA_VERSION,
+  explorationRun: EXPLORATION_RUN_SCHEMA_VERSION,
 };
 
 function plan(name: DomainAggregate): MigrationPlan<Record<string, unknown>> {
@@ -64,4 +67,5 @@ export const DOMAIN_MIGRATIONS: Record<DomainAggregate, MigrationPlan<Record<str
   inference: plan('inference'),
   operation: plan('operation'),
   invocation: plan('invocation'),
+  explorationRun: plan('explorationRun'),
 };

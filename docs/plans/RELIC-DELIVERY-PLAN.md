@@ -64,10 +64,14 @@ export and re-import a verifiable archive.
   fields are observed, so completing a navigation is never mistaken for the business result. A
   `GhostClient` SDK, `relic ghost` CLI commands, a console Ghost API view, and export format v3.
   Read-only only, consistent with the Phase-4 safety posture; mutating operations are refused.
+- **Phase 7 — Autonomous bounded exploration (delivered).** A coverage-guided planner that walks the
+  same-origin link graph within the policy budget/depth/rate limits, captures new screens, prevents
+  loops, and defers sensitive links (delete, payment, sign-out, mutation, and the policy's
+  confirmation list) to a human approval queue rather than following them. Runs are persisted and
+  accountable. `relic explore`, `/api/exploration`, a console Exploration view, and export format v4.
 
 ## Recorded, not scheduled
-- **Phase 7 — Autonomous bounded exploration.** Planner, budgeting, safe-action classification,
-  novel-state detection, coverage-guided exploration, human approval queue.
+
 - **Phase 8 — API archaeology.** API adapter, schema inference, candidate OpenAPI, contract tests,
   mock generation.
 - **Phase 9 — Replacement scaffold research.** Behaviour-backed acceptance packs, candidate domain

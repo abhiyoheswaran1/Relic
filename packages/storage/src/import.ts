@@ -156,6 +156,18 @@ export function importProject(
       'INSERT INTO invocations (id, project_id, operation_id, schema_version, ran_at, data) VALUES (?, ?, ?, ?, ?, ?)',
     ).run(inv.id, inv.projectId, inv.operationId, inv.schemaVersion, inv.ranAt, canonicalJson(inv));
   }
+  for (const run of bundle.explorationRuns) {
+    db.prepare(
+      'INSERT INTO exploration_runs (id, project_id, target_id, schema_version, started_at, data) VALUES (?, ?, ?, ?, ?, ?)',
+    ).run(
+      run.id,
+      run.projectId,
+      run.targetId,
+      run.schemaVersion,
+      run.startedAt,
+      canonicalJson(run),
+    );
+  }
   for (const ev of bundle.events) {
     db.prepare(
       'INSERT INTO events (id, project_id, schema_version, timestamp, data) VALUES (?, ?, ?, ?, ?)',

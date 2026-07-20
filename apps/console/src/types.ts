@@ -171,6 +171,36 @@ export interface SemanticOperation {
   }[];
 }
 
+export interface ExplorationRun {
+  id: string;
+  seedUrls: string[];
+  startedAt: string;
+  finishedAt: string;
+  stopReason: string;
+  stats: {
+    pagesVisited: number;
+    newScreens: number;
+    linksSeen: number;
+    externalSkipped: number;
+    actionsQueued: number;
+  };
+  visitedRoutes: string[];
+  queuedActions: {
+    id: string;
+    url: string;
+    label: string;
+    reason: string;
+    category: string;
+    foundOnUrl: string;
+    status: string;
+  }[];
+}
+
+export interface ExplorationData {
+  runs: ExplorationRun[];
+  pendingActions: { runId: string; action: ExplorationRun['queuedActions'][number] }[];
+}
+
 export interface VerifyReport {
   ok: boolean;
   checked: number;

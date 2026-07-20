@@ -23,6 +23,8 @@ export const ID_PREFIXES = {
   inference: 'inf',
   operation: 'op',
   invocation: 'inv',
+  explorationRun: 'explr',
+  queuedAction: 'qa',
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIXES;

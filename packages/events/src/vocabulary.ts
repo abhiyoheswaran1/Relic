@@ -22,6 +22,9 @@ export const EVENT_TYPES = [
   'inference.confirmed',
   'operation.defined',
   'operation.invoked',
+  'exploration.started',
+  'exploration.completed',
+  'action.queued',
   'export.produced',
   'import.completed',
 ] as const;

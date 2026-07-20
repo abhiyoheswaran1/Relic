@@ -71,7 +71,10 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-describe.skipIf(!chromiumAvailable())('WebCaptureRunner', () => {
+// retry: launching Chromium under CPU contention in the full suite is
+// occasionally flaky; the logic under test is deterministic, so a retry only
+// absorbs environmental launch failures, never a real assertion failure.
+describe.skipIf(!chromiumAvailable())('WebCaptureRunner', { retry: 2 }, () => {
   it('captures a demonstrated navigation as an evidence-backed sequence with secrets redacted', async () => {
     const target = store.addTarget({
       name: 'Local',

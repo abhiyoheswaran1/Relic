@@ -642,6 +642,54 @@ program
     }
   });
 
+// ---- explore (Phase 7: autonomous bounded exploration) ----
+program
+  .command('explore')
+  .description('autonomously explore an authorised target within policy limits (read-only)')
+  .requiredOption('--target <id>', 'target id to explore')
+  .option('--seed <url...>', 'seed URL(s); defaults to the target base URL')
+  .option('--actor <name>', 'actor label', 'explorer')
+  .action(async (opts: { target: string; seed?: string[]; actor: string }) => {
+    const store = openProject(projectDir());
+    try {
+      const target = store.getTarget(opts.target);
+      if (!target.baseUrl) fail(out(), new Error('Target has no base URL to explore'));
+      const seedUrls = opts.seed && opts.seed.length > 0 ? opts.seed : [target.baseUrl!];
+
+      const { createBrowserExploreStep, chromiumAvailable } =
+        await import('@relic/browser-runtime');
+      const { explore } = await import('@relic/exploration');
+      if (!chromiumAvailable()) {
+        fail(out(), new Error('Chromium is not installed. Run "npx playwright install chromium".'));
+      }
+      const stepper = await createBrowserExploreStep(store, target.id, { actor: opts.actor });
+      try {
+        const run = await explore(store, target, {
+          seedUrls,
+          step: (url) => stepper.step(url),
+          sessionId: stepper.sessionId,
+        });
+        emit(out(), { ok: true, run }, (d) =>
+          [
+            `Exploration complete (${d.run.stopReason}):`,
+            `  pages visited: ${d.run.stats.pagesVisited}`,
+            `  links seen: ${d.run.stats.linksSeen} (external skipped: ${d.run.stats.externalSkipped})`,
+            `  actions queued for approval: ${d.run.stats.actionsQueued}`,
+            ...d.run.queuedActions.map((q) => `    [${q.category}] ${q.label} — ${q.url}`),
+            `  visited routes:`,
+            ...d.run.visitedRoutes.map((r) => `    ${r}`),
+          ].join('\n'),
+        );
+      } finally {
+        await stepper.close();
+      }
+    } catch (error) {
+      fail(out(), error);
+    } finally {
+      store.close();
+    }
+  });
+
 // ---- ghost (Phase 6: Ghost API) ----
 const ghost = program
   .command('ghost')

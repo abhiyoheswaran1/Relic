@@ -98,6 +98,12 @@ export function buildApp(store: ProjectStore, options: DaemonOptions): Hono {
   app.get('/api/hypotheses', (c) => c.json(store.listHypotheses()));
   app.get('/api/experiments', (c) => c.json(store.listExperiments()));
   app.get('/api/claims', (c) => c.json(store.listInferences()));
+  app.get('/api/exploration', (c) =>
+    c.json({
+      runs: store.listExplorationRuns(),
+      pendingActions: store.pendingQueuedActions(),
+    }),
+  );
   app.get('/api/operations', (c) =>
     c.json(
       store.listOperations().map((op) => ({
