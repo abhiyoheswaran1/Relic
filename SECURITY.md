@@ -7,15 +7,17 @@ the current build protects against.
 
 ## Reporting a vulnerability
 
-Email **security@baseframelabs.example** with a description of the issue and, if
-you can, steps to reproduce it.
-
-> **Placeholder address.** `security@baseframelabs.example` is not a real inbox.
-> Replace it with a monitored contact before Relic is used or distributed.
+Report privately through GitHub: open a draft security advisory at
+<https://github.com/abhiyoheswaran1/Relic/security/advisories/new>. Include a
+description of the issue and, if you can, steps to reproduce it. Private
+reporting keeps the details out of public view until a fix is ready.
 
 Please do not open a public issue for a security problem until it has been fixed
 and a fix is available. We aim to acknowledge a report within a few working
 days.
+
+> Maintainers: enable private vulnerability reporting for this repository under
+> Settings → Security, and add a monitored email contact here if you prefer one.
 
 ## Supported versions
 
