@@ -111,8 +111,28 @@ CREATE TABLE IF NOT EXISTS inferences (
   data           TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS operations (
+  id             TEXT PRIMARY KEY,
+  project_id     TEXT NOT NULL,
+  target_id      TEXT NOT NULL,
+  name           TEXT NOT NULL,
+  schema_version INTEGER NOT NULL,
+  data           TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS invocations (
+  id             TEXT PRIMARY KEY,
+  project_id     TEXT NOT NULL,
+  operation_id   TEXT NOT NULL,
+  schema_version INTEGER NOT NULL,
+  ran_at         TEXT NOT NULL,
+  data           TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS evidence_hash ON evidence(content_hash);
 CREATE INDEX IF NOT EXISTS events_order ON events(timestamp, id);
 CREATE INDEX IF NOT EXISTS experiments_hypothesis ON experiments(hypothesis_id);
 CREATE INDEX IF NOT EXISTS runs_experiment ON experiment_runs(experiment_id);
+CREATE UNIQUE INDEX IF NOT EXISTS operations_name ON operations(name);
+CREATE INDEX IF NOT EXISTS invocations_operation ON invocations(operation_id);
 `;

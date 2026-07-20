@@ -151,6 +151,26 @@ export interface GeneratedArtifact {
   };
 }
 
+export interface SemanticOperation {
+  id: string;
+  name: string;
+  description: string;
+  kind: string;
+  urlTemplate: string;
+  input: { name: string; in: string; required: boolean }[];
+  output: { name: string; selector: string; required: boolean }[];
+  verifiedInvocations: number;
+  recentInvocations: {
+    id: string;
+    url: string;
+    status: string;
+    reason: string;
+    output: Record<string, string>;
+    missingFields: string[];
+    ranAt: string;
+  }[];
+}
+
 export interface VerifyReport {
   ok: boolean;
   checked: number;

@@ -9,9 +9,28 @@ pre-1.0, minor versions may include breaking changes.
 
 The engineering foundation (Phase 0), the evidence foundation (Phase 1), manual
 web capture (Phase 2), the behaviour graph (Phase 3), hypotheses and experiments
-(Phase 4), and artifact generation (Phase 5).
+(Phase 4), artifact generation (Phase 5), and the Ghost API foundation (Phase 6).
 
 ### Added
+
+- **Ghost API (`@relic/ghost-api`).** A stable programmatic surface over a system
+  that may have no formal API. Define a named read-only semantic operation
+  (`delivery.options`, `invoice.lookup`) with an input schema, a URL template,
+  and declared output fields; call it by name and receive a verified result. The
+  operation verifies its outcome: a call is `verified` only when the fields it
+  promised were actually observed, so completing a navigation is never mistaken
+  for the business result. Missing fields yield `unverified` or `failed`, never a
+  false success. Every call is policy-checked, recorded as an invocation, and
+  backed by captured evidence. A `GhostClient` SDK exposes `define()` and
+  `operation(name, input)`; a browser-backed field reader implements it against
+  a live target.
+- **CLI.** `relic ghost define --file <spec>`, `relic ghost list`, `relic ghost
+  call <name> --input k=v`.
+- **Console.** A Ghost API view listing operations, their verified-call counts,
+  and recent invocations with status and observed output.
+- Export format v3 carries operations and invocations; round-trip verified.
+
+### Added (earlier in this cycle)
 
 - **Artifact generator (`@relic/artifact-generator`).** Generates an
   evidence-backed functional specification, an evidence report, and a Playwright

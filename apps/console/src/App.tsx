@@ -8,11 +8,20 @@ import type {
   Observation,
   Overview,
   RelicEvent,
+  SemanticOperation,
   VerifyReport,
 } from './types.js';
 
 type View =
-  'overview' | 'graph' | 'claims' | 'artifacts' | 'workflow' | 'evidence' | 'events' | 'policy';
+  | 'overview'
+  | 'graph'
+  | 'claims'
+  | 'ghost'
+  | 'artifacts'
+  | 'workflow'
+  | 'evidence'
+  | 'events'
+  | 'policy';
 
 export function App() {
   const [token, setTok] = useState<string | null>(getToken());
@@ -69,6 +78,7 @@ export function App() {
             onClick={() => setView('graph')}
           />
           <NavItem label="Claims" active={view === 'claims'} onClick={() => setView('claims')} />
+          <NavItem label="Ghost API" active={view === 'ghost'} onClick={() => setView('ghost')} />
           <NavItem
             label="Artifacts"
             active={view === 'artifacts'}
@@ -116,6 +126,7 @@ export function App() {
         )}
         {view === 'graph' && <GraphView />}
         {view === 'claims' && <ClaimsView />}
+        {view === 'ghost' && <GhostView />}
         {view === 'artifacts' && <ArtifactsView />}
         {view === 'workflow' && <WorkflowView />}
         {view === 'evidence' && <EvidenceView />}
@@ -242,6 +253,142 @@ function Stat(props: { n: number; k: string }) {
       <div className="n">{props.n}</div>
       <div className="k">{props.k}</div>
     </div>
+  );
+}
+
+function GhostView() {
+  const [operations, setOperations] = useState<SemanticOperation[] | null>(null);
+  const [selected, setSelected] = useState<SemanticOperation | null>(null);
+  useEffect(() => {
+    api.operations().then((o) => {
+      setOperations(o);
+      setSelected(o[0] ?? null);
+    });
+  }, []);
+  if (!operations) return <Loading />;
+  if (operations.length === 0)
+    return (
+      <>
+        <div className="view-head">
+          <h2>Ghost API</h2>
+          <p>Stable semantic operations over the target. Every call verifies its outcome.</p>
+        </div>
+        <Empty message="No operations defined. Run: relic ghost define --file <spec.json>" />
+      </>
+    );
+  const statusClass = (s: string) =>
+    s === 'verified' ? 'verified' : s === 'failed' ? 'failed' : 'redacted';
+  return (
+    <>
+      <div className="view-head">
+        <h2>Ghost API</h2>
+        <p>
+          Semantic operations over a system that may have no formal API. A call is verified only
+          when the result it promised was actually observed.
+        </p>
+      </div>
+      <div className="split">
+        <div className="panel">
+          <div className="panel-head">{operations.length} operations</div>
+          <div className="table-wrap">
+            <table className="data">
+              <thead>
+                <tr>
+                  <th>Operation</th>
+                  <th>Verified calls</th>
+                </tr>
+              </thead>
+              <tbody>
+                {operations.map((o) => (
+                  <tr
+                    key={o.id}
+                    aria-selected={selected?.id === o.id}
+                    onClick={() => setSelected(o)}
+                  >
+                    <td className="mono">{o.name}</td>
+                    <td>
+                      <span
+                        className={`badge ${o.verifiedInvocations > 0 ? 'verified' : 'neutral'}`}
+                      >
+                        {o.verifiedInvocations}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div className="panel">
+          <div className="panel-head">Operation detail</div>
+          <div className="panel-body">
+            {selected ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <div>
+                  <h3 style={{ margin: '0 0 0.25rem' }} className="mono">
+                    {selected.name}
+                  </h3>
+                  <p className="muted" style={{ margin: 0 }}>
+                    {selected.description}
+                  </p>
+                </div>
+                <dl className="kv">
+                  <dt>URL template</dt>
+                  <dd className="mono">{selected.urlTemplate}</dd>
+                  <dt>Inputs</dt>
+                  <dd>
+                    {selected.input.map((i) => `${i.name}${i.required ? '*' : ''}`).join(', ') ||
+                      '—'}
+                  </dd>
+                  <dt>Outputs</dt>
+                  <dd>{selected.output.map((o) => o.name).join(', ') || '—'}</dd>
+                  <dt>Side effects</dt>
+                  <dd>none (read-only)</dd>
+                </dl>
+                <div>
+                  <div className="panel-head" style={{ border: 'none', padding: '0 0 0.5rem' }}>
+                    Recent invocations
+                  </div>
+                  {selected.recentInvocations.length === 0 ? (
+                    <span className="muted">Not called yet.</span>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                      {selected.recentInvocations
+                        .slice()
+                        .reverse()
+                        .map((inv) => (
+                          <div
+                            key={inv.id}
+                            style={{
+                              borderBottom: '1px solid var(--border)',
+                              paddingBottom: '0.5rem',
+                            }}
+                          >
+                            <span className={`badge ${statusClass(inv.status)} plain`}>
+                              {inv.status}
+                            </span>{' '}
+                            <span className="mono dim">{inv.url}</span>
+                            <div className="mono" style={{ marginTop: 4 }}>
+                              {Object.entries(inv.output)
+                                .map(([k, v]) => `${k}: ${v}`)
+                                .join('  ') ||
+                                (inv.missingFields.length > 0
+                                  ? `missing: ${inv.missingFields.join(', ')}`
+                                  : '')}
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <p className="muted">Select an operation.</p>
+            )}
+          </div>
+        </div>
+      </div>
+    </>
   );
 }
 

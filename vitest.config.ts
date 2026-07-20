@@ -17,6 +17,7 @@ export default defineConfig({
       '@relic/behaviour-graph': src('behaviour-graph'),
       '@relic/experiment-engine': src('experiment-engine'),
       '@relic/artifact-generator': src('artifact-generator'),
+      '@relic/ghost-api': src('ghost-api'),
     },
   },
   // node:sqlite is a recent Node builtin that Vite's resolver does not yet know;

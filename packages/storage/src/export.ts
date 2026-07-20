@@ -10,6 +10,8 @@ import {
   experimentSchema,
   experimentRunSchema,
   inferenceSchema,
+  semanticOperationSchema,
+  operationInvocationSchema,
 } from '@relic/domain';
 import { authorisationDeclarationSchema, explorationPolicySchema } from '@relic/policy';
 import { eventSchema } from '@relic/events';
@@ -22,7 +24,7 @@ import type { ProjectStore } from './project-store.js';
  * to the same bytes, and any change to the bytes breaks the manifest hash.
  */
 export const EXPORT_FORMAT = 'relic-export';
-export const EXPORT_FORMAT_VERSION = 2;
+export const EXPORT_FORMAT_VERSION = 3;
 
 const blobSchema = z.object({
   contentHash: z.string().regex(/^[0-9a-f]{64}$/),
@@ -43,6 +45,8 @@ export const exportBundleBodySchema = z.object({
   experiments: z.array(experimentSchema),
   experimentRuns: z.array(experimentRunSchema),
   inferences: z.array(inferenceSchema),
+  operations: z.array(semanticOperationSchema),
+  invocations: z.array(operationInvocationSchema),
   events: z.array(eventSchema),
   blobs: z.array(blobSchema),
 });
@@ -78,6 +82,8 @@ export function exportProject(store: ProjectStore): ExportBundle {
     experiments: store.listExperiments(),
     experimentRuns: store.listExperimentRuns(),
     inferences: store.listInferences(),
+    operations: store.listOperations(),
+    invocations: store.listInvocations(),
     events: store.listEvents(),
     blobs,
   };

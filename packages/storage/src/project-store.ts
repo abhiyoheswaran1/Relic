@@ -26,6 +26,8 @@ import {
   experimentSchema,
   experimentRunSchema,
   inferenceSchema,
+  semanticOperationSchema,
+  operationInvocationSchema,
   type ArchaeologyProject,
   type Target,
   type TargetKind,
@@ -39,6 +41,8 @@ import {
   type Experiment,
   type ExperimentRun,
   type Inference,
+  type SemanticOperation,
+  type OperationInvocation,
 } from '@relic/domain';
 import {
   authorisationDeclarationSchema,
@@ -711,6 +715,92 @@ export class ProjectStore {
     return rows.map((r) => inferenceSchema.parse(migrateRow('inference', r)));
   }
 
+  // ---- semantic operations / Ghost API (Phase 6) ----
+
+  saveOperation(operation: SemanticOperation): SemanticOperation {
+    const validated = semanticOperationSchema.parse(operation);
+    this.getTarget(validated.targetId); // ensure the target exists
+    const exists = this.db
+      .prepare('SELECT id FROM operations WHERE id = ?')
+      .get(validated.id) as unknown as { id: string } | undefined;
+    if (exists) {
+      this.update('operations', validated.id, validated.schemaVersion, validated);
+    } else {
+      this.insert('operations', validated.id, validated.schemaVersion, validated, {
+        project_id: validated.projectId,
+        target_id: validated.targetId,
+        name: validated.name,
+      });
+      this.emit('operation.defined', {
+        projectId: validated.projectId,
+        actor: 'user',
+        payload: { name: validated.name, kind: validated.kind },
+      });
+    }
+    return validated;
+  }
+
+  getOperation(id: string): SemanticOperation {
+    const row = this.db
+      .prepare('SELECT schema_version, data FROM operations WHERE id = ?')
+      .get(id) as unknown as Row | undefined;
+    if (!row) throw new RelicError('NOT_FOUND', 'Operation not found', { id });
+    return semanticOperationSchema.parse(migrateRow('operation', row));
+  }
+
+  getOperationByName(name: string): SemanticOperation {
+    const row = this.db
+      .prepare('SELECT schema_version, data FROM operations WHERE name = ?')
+      .get(name) as unknown as Row | undefined;
+    if (!row) throw new RelicError('NOT_FOUND', 'Operation not found', { name });
+    return semanticOperationSchema.parse(migrateRow('operation', row));
+  }
+
+  listOperations(): SemanticOperation[] {
+    const rows = this.db
+      .prepare('SELECT schema_version, data FROM operations ORDER BY name')
+      .all() as unknown as Row[];
+    return rows.map((r) => semanticOperationSchema.parse(migrateRow('operation', r)));
+  }
+
+  saveInvocation(invocation: OperationInvocation): OperationInvocation {
+    const validated = operationInvocationSchema.parse(invocation);
+    this.insert('invocations', validated.id, validated.schemaVersion, validated, {
+      project_id: validated.projectId,
+      operation_id: validated.operationId,
+      ran_at: validated.ranAt,
+    });
+    this.emit('operation.invoked', {
+      projectId: validated.projectId,
+      actor: 'system',
+      payload: { operationId: validated.operationId, status: validated.status },
+      evidenceRefs: validated.evidenceRefs,
+    });
+    // A verified invocation raises the operation's verified count.
+    if (validated.status === 'verified') {
+      const operation = this.getOperation(validated.operationId);
+      this.update('operations', operation.id, operation.schemaVersion, {
+        ...operation,
+        verifiedInvocations: operation.verifiedInvocations + 1,
+        updatedAt: validated.ranAt,
+      });
+    }
+    return validated;
+  }
+
+  listInvocations(operationId?: string): OperationInvocation[] {
+    const rows = (operationId
+      ? this.db
+          .prepare(
+            'SELECT schema_version, data FROM invocations WHERE operation_id = ? ORDER BY ran_at, id',
+          )
+          .all(operationId)
+      : this.db
+          .prepare('SELECT schema_version, data FROM invocations ORDER BY ran_at, id')
+          .all()) as unknown as Row[];
+    return rows.map((r) => operationInvocationSchema.parse(migrateRow('invocation', r)));
+  }
+
   /** A stable content hash over the whole project, for quick integrity comparison. */
   projectContentHash(): string {
     return hashCanonical({
@@ -725,6 +815,8 @@ export class ProjectStore {
       experiments: this.listExperiments(),
       experimentRuns: this.listExperimentRuns(),
       inferences: this.listInferences(),
+      operations: this.listOperations(),
+      invocations: this.listInvocations(),
       events: this.listEvents(),
     });
   }

@@ -59,10 +59,13 @@ export and re-import a verifiable archive.
   claims are skipped placeholders. A generated suite runs green against a captured demo target.
   `relic generate` and a console Artifacts view.
 
-## Recorded, not scheduled
+- **Phase 6 — Ghost API foundation (delivered).** Semantic operation model, browser-backed
+  read-only execution, and outcome verification: a call is verified only when the promised output
+  fields are observed, so completing a navigation is never mistaken for the business result. A
+  `GhostClient` SDK, `relic ghost` CLI commands, a console Ghost API view, and export format v3.
+  Read-only only, consistent with the Phase-4 safety posture; mutating operations are refused.
 
-- **Phase 6 — Ghost API foundation.** Semantic operation model, recorder, schema inference,
-  browser-backed execution, outcome verification, SDK.
+## Recorded, not scheduled
 - **Phase 7 — Autonomous bounded exploration.** Planner, budgeting, safe-action classification,
   novel-state detection, coverage-guided exploration, human approval queue.
 - **Phase 8 — API archaeology.** API adapter, schema inference, candidate OpenAPI, contract tests,

@@ -642,6 +642,129 @@ program
     }
   });
 
+// ---- ghost (Phase 6: Ghost API) ----
+const ghost = program
+  .command('ghost')
+  .description('define and call semantic operations (Ghost API)');
+ghost
+  .command('define')
+  .description('define a read-only semantic operation from a JSON spec file')
+  .requiredOption('--file <path>', 'path to an operation spec JSON file')
+  .action((opts: { file: string }) => {
+    try {
+      const spec = JSON.parse(readFileSync(opts.file, 'utf-8')) as {
+        targetId: string;
+        name: string;
+        description: string;
+        urlTemplate: string;
+        input: { name: string; in: 'query' | 'path'; required: boolean }[];
+        output: { name: string; selector: string; required: boolean }[];
+        preconditions?: string[];
+        knownFailureStates?: string[];
+        requireAllFields?: boolean;
+      };
+      const created = withStore((store) => {
+        const now = new Date().toISOString();
+        return store.saveOperation({
+          id: createId('operation'),
+          schemaVersion: 1,
+          projectId: store.getProject().id,
+          targetId: spec.targetId,
+          name: spec.name,
+          description: spec.description,
+          kind: 'read',
+          urlTemplate: spec.urlTemplate,
+          input: spec.input,
+          output: spec.output,
+          preconditions: spec.preconditions ?? [],
+          sideEffects: 'none',
+          idempotent: true,
+          verification: { requireAllFields: spec.requireAllFields ?? true },
+          knownFailureStates: spec.knownFailureStates ?? [],
+          verifiedInvocations: 0,
+          createdAt: now,
+          updatedAt: now,
+        });
+      });
+      emit(
+        out(),
+        { ok: true, operation: created },
+        (d) => `Defined operation "${d.operation.name}" (${d.operation.id})`,
+      );
+    } catch (error) {
+      fail(out(), error);
+    }
+  });
+ghost.command('list').action(() => {
+  try {
+    const ops = withStore((store) => store.listOperations());
+    emit(out(), { ok: true, operations: ops }, (d) =>
+      d.operations.length === 0
+        ? 'No operations defined yet.'
+        : table([
+            ['NAME', 'VERIFIED', 'URL TEMPLATE'],
+            ...d.operations.map((o) => [o.name, String(o.verifiedInvocations), o.urlTemplate]),
+          ]),
+    );
+  } catch (error) {
+    fail(out(), error);
+  }
+});
+ghost
+  .command('call')
+  .description('call a semantic operation by name and verify the outcome')
+  .argument('<name>', 'operation name')
+  .option('--input <pair...>', 'input as key=value pairs')
+  .action(async (name: string, opts: { input?: string[] }) => {
+    const store = openProject(projectDir());
+    try {
+      const input: Record<string, string> = {};
+      for (const pair of opts.input ?? []) {
+        const eq = pair.indexOf('=');
+        if (eq === -1) fail(out(), new Error(`Invalid --input "${pair}"; use key=value`));
+        input[pair.slice(0, eq)] = pair.slice(eq + 1);
+      }
+      const { createBrowserFieldReader, chromiumAvailable } =
+        await import('@relic/browser-runtime');
+      const { GhostClient } = await import('@relic/ghost-api');
+      if (!chromiumAvailable()) {
+        fail(out(), new Error('Chromium is not installed. Run "npx playwright install chromium".'));
+      }
+      const operation = store.getOperationByName(name);
+      const session = store.startSession({
+        targetId: operation.targetId,
+        kind: 'exploration',
+        actor: 'ghost',
+      });
+      const reader = await createBrowserFieldReader(store, { sessionId: session.id });
+      try {
+        const client = new GhostClient(store, reader.read);
+        const result = await client.operation(name, input);
+        emit(out(), { ok: result.verified, ...result }, (d) =>
+          [
+            `${name} → ${d.invocation.status.toUpperCase()}`,
+            `  ${d.invocation.reason}`,
+            `  url: ${d.invocation.url}`,
+            ...Object.entries(d.output).map(([k, v]) => `  ${k}: ${v}`),
+            d.invocation.missingFields.length > 0
+              ? `  missing: ${d.invocation.missingFields.join(', ')}`
+              : '',
+          ]
+            .filter(Boolean)
+            .join('\n'),
+        );
+        if (!result.verified) process.exitCode = 1;
+      } finally {
+        await reader.close();
+        store.closeSession(session.id);
+      }
+    } catch (error) {
+      fail(out(), error);
+    } finally {
+      store.close();
+    }
+  });
+
 // ---- export / import ----
 program
   .command('export')
