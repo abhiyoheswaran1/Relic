@@ -21,6 +21,8 @@ export const ID_PREFIXES = {
   experiment: 'expr',
   experimentRun: 'run',
   inference: 'inf',
+  operation: 'op',
+  invocation: 'inv',
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIXES;

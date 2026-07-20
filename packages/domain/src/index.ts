@@ -6,4 +6,5 @@ export * from './observation.js';
 export * from './evidence.js';
 export * from './inference.js';
 export * from './experiment.js';
+export * from './operation.js';
 export * from './migrations.js';
