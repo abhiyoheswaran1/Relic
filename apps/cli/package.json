@@ -22,7 +22,7 @@
     "@relic/ghost-api": "workspace:*",
     "@relic/policy": "workspace:*",
     "@relic/storage": "workspace:*",
-    "commander": "^13.0.0",
+    "commander": "^15.0.0",
     "yaml": "^2.7.0"
   }
 }
