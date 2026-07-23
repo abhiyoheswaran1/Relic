@@ -19,6 +19,6 @@
     "@relic/events": "workspace:*",
     "@relic/policy": "workspace:*",
     "@relic/storage": "workspace:*",
-    "hono": "^4.6.15"
+    "hono": "^4.12.31"
   }
 }
