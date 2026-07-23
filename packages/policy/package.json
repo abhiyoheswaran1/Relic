@@ -19,6 +19,6 @@
     "@relic/core": "workspace:*",
     "@relic/domain": "workspace:*",
     "yaml": "^2.7.0",
-    "zod": "^3.24.1"
+    "zod": "^4.4.3"
   }
 }
