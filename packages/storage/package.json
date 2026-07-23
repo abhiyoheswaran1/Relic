@@ -21,6 +21,6 @@
     "@relic/events": "workspace:*",
     "@relic/evidence-store": "workspace:*",
     "@relic/policy": "workspace:*",
-    "zod": "^3.24.1"
+    "zod": "^4.4.3"
   }
 }
