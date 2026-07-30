@@ -11,7 +11,7 @@
     "dev": "tsx watch src/index.ts"
   },
   "dependencies": {
-    "@hono/node-server": "^1.13.7",
+    "@hono/node-server": "^2.0.12",
     "@relic/artifact-generator": "workspace:*",
     "@relic/behaviour-graph": "workspace:*",
     "@relic/core": "workspace:*",
